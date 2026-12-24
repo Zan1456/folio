@@ -126,10 +126,8 @@ class _AppState extends State<App> {
       FilcAPI.getConfig(settings).then((Config? config) {
         if (config != null) settings.update(config: config);
       });
-      // Register device for push notifications if a user is already signed in
-      if (user.user != null && settings.notificationsEnabled) {
-        NotificationHelper.initialize(user.user!, database);
-      }
+      // subscribe to (or drop) the push wakeups as the settings say
+      if (user.user != null) NotificationHelper.sync(settings);
     });
 
     return MultiProvider(

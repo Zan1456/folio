@@ -99,10 +99,6 @@ class KretaAPI {
       BaseKreta.kretaAdmin + KretaAdminEndpoints.trashMessage;
   static const deleteMessage =
       BaseKreta.kretaAdmin + KretaAdminEndpoints.deleteMessage;
-
-  // NOTIFICATION API
-  static const notificationRegistration =
-      BaseKreta.kretaNotification + '/Registration';
 }
 
 class BaseKreta {

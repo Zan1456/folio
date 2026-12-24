@@ -55,6 +55,20 @@ class DatabaseQuery {
     }
     return userProvider;
   }
+
+  /// The signed in accounts, without selecting one (getUsers saves the
+  /// selected account into the settings).
+  Future<List<User>> getUserList() async {
+    List<Map> usersMap = await db.query("users");
+    return usersMap.map((e) => User.fromMap(e)).toList();
+  }
+
+  /// One account as it is stored now.
+  Future<User?> getUser(String userId) async {
+    List<Map> usersMap =
+        await db.query("users", where: "id = ?", whereArgs: [userId]);
+    return usersMap.isEmpty ? null : User.fromMap(usersMap.first);
+  }
 }
 
 class UserDatabaseQuery {
@@ -424,17 +438,5 @@ class UserDatabaseQuery {
     return (jsonDecode(homeworkJson) as List)
         .map((e) => Homework.fromJson(e))
         .toList();
-  }
-
-  /// Returns (registrationId, fcmToken). Both empty strings if not registered.
-  Future<({String registrationId, String fcmToken})> getNotificationSubscription(
-      {required String userId}) async {
-    List<Map> userData =
-        await db.query("user_data", where: "id = ?", whereArgs: [userId]);
-    if (userData.isEmpty) return (registrationId: '', fcmToken: '');
-    return (
-      registrationId: (userData.first["notification_registration_id"] as String?) ?? '',
-      fcmToken: (userData.first["notification_fcm_token"] as String?) ?? '',
-    );
   }
 }

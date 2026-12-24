@@ -3,7 +3,7 @@ description: "Egy nem hivatalos e-KRÉTA kliens, diákoktól diákoknak."
 homepage: https://folio.zan1456.dev
 publish_to: "none"
 
-version: 1.2.1+43
+version: 1.2.2+44
 
 environment:
   sdk: ^3.6.0
@@ -39,6 +39,7 @@ dependencies:
   background_fetch: ^1.3.7
   firebase_core: ^4.6.0
   firebase_messaging: ^16.1.3
+  flutter_local_notifications: ^18.0.1
   package_info_plus: ^9.0.0
   google_fonts: ^8.0.2
   get_it: ^9.2.1

@@ -20,6 +20,8 @@
 
 import 'dart:io';
 
+import 'package:folio/helpers/notification_checker.dart';
+import 'package:intl/intl.dart';
 import 'package:folio/helpers/notification_helper.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/api/providers/wear_provider.dart';
@@ -963,32 +965,11 @@ class SettingsScreenState extends State<SettingsScreen>
 
   Future<void> _checkFirebaseStatus(BuildContext context) async {
     HapticFeedback.heavyImpact();
-    final db = Provider.of<DatabaseProvider>(context, listen: false);
-    final currentUser = Provider.of<UserProvider>(context, listen: false).user;
-    if (currentUser == null) return;
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-            const SizedBox(width: 16.0),
-            Text('firebase_checking'.i18n),
-          ],
-        ),
-      ),
-    );
-
-    final status = await NotificationHelper.checkStatus(currentUser, db);
+    final status = await NotificationHelper.checkStatus(settings);
+    final lastRun = await NotificationChecker.lastRun();
 
     if (!context.mounted) return;
-    Navigator.of(context, rootNavigator: true).pop();
 
     final (IconData icon, Color color, String message) = switch (status) {
       NotificationRegistrationStatus.registered => (
@@ -996,10 +977,10 @@ class SettingsScreenState extends State<SettingsScreen>
           Colors.green,
           'firebase_reg_registered'.i18n,
         ),
-      NotificationRegistrationStatus.tokenMismatch => (
+      NotificationRegistrationStatus.permissionDenied => (
           Icons.warning_rounded,
           Colors.orange,
-          'firebase_reg_token_mismatch'.i18n,
+          'firebase_reg_permission_denied'.i18n,
         ),
       NotificationRegistrationStatus.notRegistered => (
           Icons.cancel_rounded,
@@ -1013,12 +994,16 @@ class SettingsScreenState extends State<SettingsScreen>
         ),
     };
 
+    final last = lastRun == null
+        ? 'firebase_last_check_never'.i18n
+        : DateFormat('yyyy. MM. dd. HH:mm').format(lastRun);
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(icon, color: color, size: 36.0),
         title: Text('firebase_reg_title'.i18n),
-        content: Text(message),
+        content: Text('$message\n\n${'firebase_last_check'.i18n}: $last'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -1732,7 +1717,9 @@ class SettingsScreenState extends State<SettingsScreen>
                 trailing: Switch(
                   onChanged: (v) {
                     _haptic();
-                    settings.update(notificationsEnabled: v);
+                    settings
+                        .update(notificationsEnabled: v)
+                        .then((_) => NotificationHelper.sync(settings));
                     setState(() {});
                   },
                   value: settings.notificationsEnabled,

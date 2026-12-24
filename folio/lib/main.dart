@@ -19,7 +19,7 @@
 import 'dart:io';
 
 import 'package:background_fetch/background_fetch.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:folio/helpers/notification_helper.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio/api/providers/database_provider.dart';
@@ -45,25 +45,8 @@ void main() async {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     setupLocator();
 
-    if (!kIsWeb) {
-      try {
-        await Firebase.initializeApp(
-          name: defaultFirebaseAppName,
-          options: const FirebaseOptions(
-            apiKey: "AIzaSyA_SnXigQkSvFuB5ECpgz8pZ1SjKzuKiFo",
-            appId: "1:694136934013:android:2d6873f63e005250",
-            androidClientId:
-                "694136934013-6e2jmrbqume6lt92d2ceb5se6uru4uvm.apps.googleusercontent.com",
-            projectId: "ellenorzo-v2",
-            messagingSenderId: "694136934013",
-            storageBucket: "ellenorzo-v2.appspot.com",
-            databaseURL: "https://ellenorzo-v2.firebaseio.com",
-          ),
-        );
-      } catch (e) {
-        debugPrint('Firebase init skipped: $e');
-      }
-    }
+    // push wakeups, must be set up before runApp
+    await NotificationHelper.setup();
 
     Startup startup = Startup();
     await startup.start();

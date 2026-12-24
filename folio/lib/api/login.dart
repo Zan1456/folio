@@ -123,11 +123,9 @@ Future newLoginAPI({
           Provider.of<UserProvider>(context, listen: false).addUser(user);
           Provider.of<UserProvider>(context, listen: false).setUser(user.id);
 
-          // Register device for push notifications
-          final sp = Provider.of<SettingsProvider>(context, listen: false);
-          if (sp.notificationsEnabled) {
-            NotificationHelper.initialize(user, dbProvider);
-          }
+          // subscribe to the push wakeups
+          NotificationHelper.sync(
+              Provider.of<SettingsProvider>(context, listen: false));
 
           // Get user data
           try {

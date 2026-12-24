@@ -1,224 +1,108 @@
 // ignore_for_file: avoid_print
 
-import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show DartPluginRegistrant;
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:folio/api/providers/database_provider.dart';
-import 'package:folio/models/user.dart';
-import 'package:http/http.dart' as http;
-import 'package:folio_kreta_api/client/api.dart';
+import 'package:flutter/foundation.dart';
+import 'package:folio/helpers/notification_checker.dart';
+import 'package:folio/models/settings.dart';
 
 // Keep this enum — used by DatabaseStore/Query for last_seen tracking
 enum LastSeenCategory { grade, surprisegrade, absence, message, lesson }
 
-// Notification type bitmask values (mirrors KRÉTA NotificationMessageType)
-class NotificationType {
-  static const int all = 1;
-  static const int evaluation = 2;
-  static const int omission = 4;
-  static const int note = 8;
-  static const int message = 16;
-  static const int task = 32;
-  static const int exam = 64;
-  static const int lessons = 128;
+/// The topic the GitHub Actions workflow (.github/workflows/push-wakeup.yml)
+/// sends the wakeup pushes to.
+const _wakeupTopic = 'wakeup';
+const _wakeupType = 'wakeup';
+
+/// Runs in its own isolate when a push arrives while the app is in the
+/// background or closed, so it has none of the app's state.
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (message.data['type'] != _wakeupType) return;
+  DartPluginRegistrant.ensureInitialized();
+  await Firebase.initializeApp();
+  await NotificationChecker.run();
 }
 
-// Notification API key for DELETE/PUT (unauthenticated) requests
-const _notifApiKey = '7856d350-1fda-45f5-822d-e1a2f3f1acf0';
-
 enum NotificationRegistrationStatus {
-  /// The device has a stored registration ID and the FCM token matches.
+  /// Subscribed to the wakeups and allowed to show notifications.
   registered,
 
-  /// The device has a stored registration ID but the FCM token has changed.
-  tokenMismatch,
+  /// The user didn't allow notifications.
+  permissionDenied,
 
-  /// No stored registration ID – the device has never been registered.
+  /// Notifications are turned off in the app, or not supported here.
   notRegistered,
 
-  /// Could not retrieve a FCM token from Firebase.
+  /// Could not get an FCM token from Firebase.
   noToken,
 }
 
+/// Push notifications work like this: a GitHub Actions workflow sends a data
+/// only "wakeup" push to the [_wakeupTopic] topic every hour. The push carries
+/// no data, it only wakes the app, which then fetches KRÉTA itself and shows a
+/// local notification for what is new (see [NotificationChecker]).
+/// Android only, the Firebase project is only set up for Android.
 class NotificationHelper {
-  /// Call once at app startup (after Firebase.initializeApp).
-  /// Requests permission, then registers/updates the subscription for [user].
-  static Future<void> initialize(User user, DatabaseProvider database) async {
-    if (Platform.isLinux || Platform.isWindows) return;
+  static bool _ready = false;
 
-    final messaging = FirebaseMessaging.instance;
+  static bool get supported => !kIsWeb && Platform.isAndroid;
 
-    final settings = await messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    if (settings.authorizationStatus == AuthorizationStatus.denied) return;
-
-    await subscribeIfNeeded(user, database);
-  }
-
-  /// Registers (or re-registers if the FCM token changed) the device for
-  /// push notifications with the KRÉTA Global Notification API.
-  static Future<void> subscribeIfNeeded(
-      User user, DatabaseProvider database) async {
-    if (user.isDemo) return;
-
-    final messaging = FirebaseMessaging.instance;
-    final fcmToken = await messaging.getToken();
-    if (fcmToken == null) return;
-
-    final stored =
-        await database.userQuery.getNotificationSubscription(userId: user.id);
-
-    if (stored.registrationId.isEmpty) {
-      // No existing registration → POST
-      await _register(user: user, fcmToken: fcmToken, database: database);
-    } else if (stored.fcmToken != fcmToken) {
-      // Token rotated → PUT
-      await _updateRegistration(
-        registrationId: stored.registrationId,
-        newFcmToken: fcmToken,
-        user: user,
-        database: database,
-      );
+  /// Call once in main(), before runApp().
+  static Future<void> setup() async {
+    if (!supported) return;
+    try {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      // a wakeup that arrives with the app open runs the same check here
+      FirebaseMessaging.onMessage.listen((message) {
+        if (message.data['type'] == _wakeupType) NotificationChecker.run();
+      });
+      await LocalNotifications.init();
+      _ready = true;
+    } catch (e) {
+      print('NotificationHelper: setup failed: $e');
     }
-    // else: already registered with current token, nothing to do
   }
 
-  /// Returns the current Firebase / KRÉTA registration status for [user].
-  /// Does not show any permission prompt.
+  /// Subscribes to the wakeups or drops them, as the settings say. Asks for
+  /// the notification permission when subscribing and [askPermission] is set.
+  static Future<void> sync(SettingsProvider settings,
+      {bool askPermission = true}) async {
+    if (!_ready) return;
+    final messaging = FirebaseMessaging.instance;
+    try {
+      if (settings.notificationsEnabled) {
+        if (askPermission) await messaging.requestPermission();
+        await messaging.subscribeToTopic(_wakeupTopic);
+      } else {
+        await messaging.unsubscribeFromTopic(_wakeupTopic);
+      }
+    } catch (e) {
+      print('NotificationHelper: topic change failed: $e');
+    }
+  }
+
+  /// Status for the settings screen, without asking for anything.
   static Future<NotificationRegistrationStatus> checkStatus(
-      User user, DatabaseProvider database) async {
-    if (Platform.isLinux || Platform.isWindows) {
+      SettingsProvider settings) async {
+    if (!_ready || !settings.notificationsEnabled) {
       return NotificationRegistrationStatus.notRegistered;
     }
-
-    final fcmToken = await FirebaseMessaging.instance.getToken();
-    if (fcmToken == null) return NotificationRegistrationStatus.noToken;
-
-    final stored =
-        await database.userQuery.getNotificationSubscription(userId: user.id);
-
-    if (stored.registrationId.isEmpty) {
-      return NotificationRegistrationStatus.notRegistered;
-    }
-    if (stored.fcmToken != fcmToken) {
-      return NotificationRegistrationStatus.tokenMismatch;
-    }
-    return NotificationRegistrationStatus.registered;
-  }
-
-  /// Removes the push notification registration for [user] from the KRÉTA
-  /// server and clears the local DB entry. Call on logout / account removal.
-  static Future<void> unsubscribe(User user, DatabaseProvider database) async {
-    final stored =
-        await database.userQuery.getNotificationSubscription(userId: user.id);
-    if (stored.registrationId.isEmpty) return;
-
-    final role = user.role == Role.student ? 1 : 2;
-    final env =
-        user.role == Role.student ? 'Tanulo_Native' : 'Gondviselo_Native';
-
     try {
-      await http.delete(
-        Uri.parse(KretaAPI.notificationRegistration).replace(queryParameters: {
-          'RegistrationId': stored.registrationId,
-          'NotificationRole': role.toString(),
-          'NotificationEnvironment': env,
-          'NotificationType': NotificationType.all.toString(),
-          'NotificationSource': 'Kreta',
-        }),
-        headers: {'apiKey': _notifApiKey},
-      );
-    } catch (e) {
-      print('NotificationHelper: unsubscribe error: $e');
-    }
-
-    await database.userStore.clearNotificationSubscription(userId: user.id);
-  }
-
-  static Future<void> _register({
-    required User user,
-    required String fcmToken,
-    required DatabaseProvider database,
-  }) async {
-    final role = user.role == Role.student ? 1 : 2;
-    final env =
-        user.role == Role.student ? 'Tanulo_Native' : 'Gondviselo_Native';
-
-    try {
-      final response = await http.post(
-        Uri.parse(KretaAPI.notificationRegistration).replace(queryParameters: {
-          'Handle': fcmToken,
-          'NotificationRole': role.toString(),
-          'NotificationEnvironment': env,
-          'Platform': 'fcmv1',
-          'NotificationType': NotificationType.all.toString(),
-          'NotificationSource': 'Kreta',
-        }),
-        headers: {
-          'Authorization': 'Bearer ${user.accessToken}',
-          'apiKey': _notifApiKey,
-        },
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
-        final registrationId = json['registrationId'] as String? ?? '';
-        if (registrationId.isNotEmpty) {
-          await database.userStore.storeNotificationSubscription(
-            userId: user.id,
-            registrationId: registrationId,
-            fcmToken: fcmToken,
-          );
-          print('NotificationHelper: registered ($registrationId)');
-        }
-      } else {
-        print('NotificationHelper: register failed ${response.statusCode}');
+      final permission =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      if (permission.authorizationStatus == AuthorizationStatus.denied) {
+        return NotificationRegistrationStatus.permissionDenied;
       }
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token == null) return NotificationRegistrationStatus.noToken;
+      return NotificationRegistrationStatus.registered;
     } catch (e) {
-      print('NotificationHelper: register error: $e');
-    }
-  }
-
-  static Future<void> _updateRegistration({
-    required String registrationId,
-    required String newFcmToken,
-    required User user,
-    required DatabaseProvider database,
-  }) async {
-    final role = user.role == Role.student ? 1 : 2;
-    final env =
-        user.role == Role.student ? 'Tanulo_Native' : 'Gondviselo_Native';
-
-    try {
-      final response = await http.put(
-        Uri.parse(KretaAPI.notificationRegistration).replace(queryParameters: {
-          'RegistrationId': registrationId,
-          'Handle': newFcmToken,
-          'NotificationRole': role.toString(),
-          'NotificationEnvironment': env,
-          'NotificationType': NotificationType.all.toString(),
-          'NotificationSource': 'Kreta',
-        }),
-        headers: {'apiKey': _notifApiKey},
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 204) {
-        await database.userStore.storeNotificationSubscription(
-          userId: user.id,
-          registrationId: registrationId,
-          fcmToken: newFcmToken,
-        );
-        print('NotificationHelper: token updated');
-      } else {
-        print('NotificationHelper: token update failed ${response.statusCode}');
-      }
-    } catch (e) {
-      print('NotificationHelper: token update error: $e');
+      return NotificationRegistrationStatus.noToken;
     }
   }
 }

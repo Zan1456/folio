@@ -1,0 +1,32 @@
+# Wakes the Folio app every hour with a data only push, the app then checks
+# KRÉTA and notifies about what is new. See .github/scripts/send_wakeup.py.
+name: Push wakeup
+
+on:
+  schedule:
+    # every hour from 6:00 to 22:00 Hungarian winter time (UTC+1), 7 to 23 in
+    # summer; GitHub may start a scheduled run a few minutes late
+    - cron: "0 5-21 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: push-wakeup
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  wakeup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-auth==2.* requests==2.*
+      - run: python .github/scripts/send_wakeup.py
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}

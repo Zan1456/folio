@@ -404,6 +404,17 @@ class KretaClient {
       print("DEBUG: refreshLogin: ${loginUser.id} ${loginUser.name}");
     }
 
+    // the background notification check may have refreshed the login since
+    // this account was loaded; the old refresh token no longer works then
+    final stored = await _database.query.getUser(loginUser.id);
+    if (stored != null && stored.refreshToken.isNotEmpty) {
+      loginUser.accessToken = stored.accessToken;
+      loginUser.refreshToken = stored.refreshToken;
+      loginUser.accessTokenExpire = stored.accessTokenExpire;
+      accessToken = stored.accessToken;
+      refreshToken = stored.refreshToken;
+    }
+
     refreshToken ??= loginUser.refreshToken;
 
     print("REFRESH TOKEN BELOW");

@@ -26,8 +26,11 @@ class UserProvider with ChangeNotifier {
 
   UserProvider({required SettingsProvider settings}) : _settings = settings;
 
-  void setUser(String userId) async {
+  /// [save]: false selects the account without saving it as the last used
+  /// one, e.g. for a background check.
+  void setUser(String userId, {bool save = true}) async {
     _selectedUserId = userId;
+    if (!save) return;
     await _settings.update(lastAccountId: userId);
     notifyListeners();
   }
