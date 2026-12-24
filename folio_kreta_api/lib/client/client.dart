@@ -77,13 +77,8 @@ class KretaClient {
           if (!headerMap.containsKey("authorization") && accessToken != null) {
             headerMap["authorization"] = "Bearer $accessToken";
           }
-          if (!headerMap.containsKey("user-agent") && userAgent != null) {
-            headerMap["user-agent"] = "$userAgent";
-          }
-          if (!headerMap.containsKey("cookie") &&
-              idpApplicationCookie != null &&
-              idpApplicationCookie!.isNotEmpty) {
-            headerMap["cookie"] = "idp.application=$idpApplicationCookie";
+          if (!headerMap.containsKey("user-agent")) {
+            headerMap["user-agent"] = KretaAPI.userAgent;
           }
           if (!headerMap.containsKey("apiKey") &&
               !url.contains("idp.e-kreta.hu")) {
@@ -91,14 +86,13 @@ class KretaClient {
           }
         }
 
-        res = await client.get(Uri.parse(url), headers: headerMap);
+        res = await client.get(Uri.parse(url), headers: headerMap)
+            .timeout(const Duration(milliseconds: 20000));
         _status.triggerRequest(res);
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
-          print("DEBUG: 401 error, refreshing login");
-          print("DEBUG: 401 error, URL: $url");
-          //await refreshLogin();
+          await refreshLogin();
         } else {
           break;
         }
@@ -154,13 +148,8 @@ class KretaClient {
           if (!headerMap.containsKey("authorization") && accessToken != null) {
             headerMap["authorization"] = "Bearer $accessToken";
           }
-          if (!headerMap.containsKey("user-agent") && userAgent != null) {
-            headerMap["user-agent"] = "$userAgent";
-          }
-          if (!headerMap.containsKey("cookie") &&
-              idpApplicationCookie != null &&
-              idpApplicationCookie!.isNotEmpty) {
-            headerMap["cookie"] = "idp.application=$idpApplicationCookie";
+          if (!headerMap.containsKey("user-agent")) {
+            headerMap["user-agent"] = KretaAPI.userAgent;
           }
           if (!headerMap.containsKey("content-type")) {
             headerMap["content-type"] = "application/json";
@@ -174,10 +163,11 @@ class KretaClient {
           }
         }
 
-        res = await client.post(Uri.parse(url), headers: headerMap, body: body);
+        res = await client.post(Uri.parse(url), headers: headerMap, body: body)
+            .timeout(const Duration(milliseconds: 20000));
         if (res.statusCode == 401) {
-          //await refreshLogin();
           headerMap.remove("authorization");
+          await refreshLogin();
         } else {
           break;
         }
@@ -189,7 +179,6 @@ class KretaClient {
       if (res == null) throw "Login error";
 
       if (json) {
-        print(jsonDecode(res.body));
         return jsonDecode(res.body);
       } else {
         return res.body;
@@ -221,8 +210,8 @@ class KretaClient {
           if (!headerMap.containsKey("authorization") && accessToken != null) {
             headerMap["authorization"] = "Bearer $accessToken";
           }
-          if (!headerMap.containsKey("user-agent") && userAgent != null) {
-            headerMap["user-agent"] = "$userAgent";
+          if (!headerMap.containsKey("user-agent")) {
+            headerMap["user-agent"] = KretaAPI.userAgent;
           }
           if (!headerMap.containsKey("apiKey") &&
               !url.contains("idp.e-kreta.hu")) {
@@ -230,11 +219,13 @@ class KretaClient {
           }
         }
 
-        res = await client.delete(Uri.parse(url), headers: headerMap);
+        res = await client.delete(Uri.parse(url), headers: headerMap)
+            .timeout(const Duration(milliseconds: 20000));
         _status.triggerRequest(res);
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
+          await refreshLogin();
         } else {
           break;
         }
@@ -273,8 +264,8 @@ class KretaClient {
           if (!headerMap.containsKey("authorization") && accessToken != null) {
             headerMap["authorization"] = "Bearer $accessToken";
           }
-          if (!headerMap.containsKey("user-agent") && userAgent != null) {
-            headerMap["user-agent"] = "$userAgent";
+          if (!headerMap.containsKey("user-agent")) {
+            headerMap["user-agent"] = KretaAPI.userAgent;
           }
           headerMap["content-type"] =
               "application/x-www-form-urlencoded; charset=UTF-8";
@@ -290,12 +281,14 @@ class KretaClient {
                 "${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}")
             .join("&");
 
-        res = await client.post(Uri.parse(url),
-            headers: headerMap, body: encoded);
+        res = await client
+            .post(Uri.parse(url), headers: headerMap, body: encoded)
+            .timeout(const Duration(milliseconds: 20000));
         _status.triggerRequest(res);
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
+          await refreshLogin();
         } else {
           break;
         }
@@ -340,8 +333,8 @@ class KretaClient {
           if (!headerMap.containsKey("authorization") && accessToken != null) {
             headerMap["authorization"] = "Bearer $accessToken";
           }
-          if (!headerMap.containsKey("user-agent") && userAgent != null) {
-            headerMap["user-agent"] = "$userAgent";
+          if (!headerMap.containsKey("user-agent")) {
+            headerMap["user-agent"] = KretaAPI.userAgent;
           }
           if (!headerMap.containsKey("content-type")) {
             headerMap["content-type"] = "multipart/form-data";
@@ -366,7 +359,7 @@ class KretaClient {
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
-          //await refreshLogin();
+          await refreshLogin();
         } else {
           break;
         }
@@ -395,7 +388,7 @@ class KretaClient {
     Map<String, String> headers = {
       "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
       "accept": "*/*",
-      "user-agent": "eKretaStudent/264745 CFNetwork/1494.0.7 Darwin/23.4.0",
+      "user-agent": KretaAPI.userAgent,
     };
 
     if (_settings.presentationMode) {
@@ -417,12 +410,6 @@ class KretaClient {
 
     refreshToken ??= loginUser.refreshToken;
 
-    print("REFRESH TOKEN BELOW");
-    print(refreshToken);
-
-    print(loginUser.accessTokenExpire);
-    print(DateTime.now().toIso8601String());
-
     if (!DateTime.now().isAfter(loginUser.accessTokenExpire)) {
       return 'success';
     }
@@ -435,8 +422,6 @@ class KretaClient {
             refreshToken: loginUser.refreshToken,
             instituteCode: loginUser.instituteCode,
           ));
-      print("REFRESH RESPONSE BELOW");
-      print(res);
       if (res != null) {
         if (res.containsKey("error")) {
           // remove user if refresh token expired

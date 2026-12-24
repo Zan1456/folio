@@ -19,6 +19,7 @@
 import 'dart:io';
 
 import 'package:background_fetch/background_fetch.dart';
+import 'package:folio/api/device_identity.dart';
 import 'package:folio/helpers/notification_helper.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:folio/api/providers/user_provider.dart';
@@ -44,6 +45,9 @@ void main() async {
     binding.renderView.automaticSystemUiAdjustment = false;
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     setupLocator();
+
+    // look like the official Android app on this device for KRÉTA requests
+    await initKretaUserAgent();
 
     // push wakeups, must be set up before runApp
     await NotificationHelper.setup();

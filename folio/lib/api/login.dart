@@ -1,6 +1,5 @@
 // ignore_for_file: avoid_print, use_build_context_synchronously
 
-import 'package:flutter/foundation.dart';
 import 'package:folio/utils/jwt.dart';
 import 'package:folio_kreta_api/providers/absence_provider.dart';
 import 'package:folio_kreta_api/providers/event_provider.dart';
@@ -19,6 +18,7 @@ import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/models/student.dart';
 import 'package:folio_kreta_api/models/week.dart';
 import 'package:flutter/material.dart';
+import 'package:folio/api/kreta_auth.dart';
 import 'package:folio/helpers/notification_helper.dart';
 import 'package:provider/provider.dart';
 
@@ -47,33 +47,19 @@ Future newLoginAPI({
   Map<String, String> headers = {
     "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
     "accept": "*/*",
-    "user-agent": "eKretaStudent/264745 CFNetwork/1494.0.7 Darwin/23.4.0",
+    "user-agent": KretaAPI.userAgent,
   };
 
   Map? res = await Provider.of<KretaClient>(context, listen: false)
       .postAPI(KretaAPI.login, headers: headers, body: {
     "code": code,
-    "code_verifier": "DSpuqj_HhDX4wzQIbtn8lr8NLE5wEi1iVLMtMK0jY6c",
-    "redirect_uri":
-        "https://mobil.e-kreta.hu/ellenorzo-student/prod/oauthredirect",
+    "code_verifier": KretaAuth.verifier,
+    "redirect_uri": KretaAuth.redirectUri,
     "client_id": KretaAPI.clientId,
     "grant_type": "authorization_code",
   });
 
   if (res != null) {
-    if (kDebugMode) {
-      print(res);
-
-      // const splitSize = 1000;
-      // RegExp exp = RegExp(r"\w{" "$splitSize" "}");
-      // // String str = "0102031522";
-      // Iterable<Match> matches = exp.allMatches(res.toString());
-      // var list = matches.map((m) => m.group(0));
-      // list.forEach((e) {
-      //   print(e);
-      // });
-    }
-
     if (res.containsKey("error")) {
       if (res["error"] == "invalid_grant") {
         print("ERROR: invalid_grant");

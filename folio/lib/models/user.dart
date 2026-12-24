@@ -174,11 +174,10 @@ class User {
     required String instituteCode,
   }) {
     return {
-      "refresh_token": refreshToken,
       "institute_code": instituteCode,
-      "client_id": KretaAPI.clientId,
+      "refresh_token": refreshToken,
       "grant_type": "refresh_token",
-      "refresh_user_data": "false",
+      "client_id": KretaAPI.clientId,
     };
   }
 

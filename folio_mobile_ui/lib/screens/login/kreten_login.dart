@@ -24,6 +24,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:folio/api/kreta_auth.dart';
+import 'package:folio_kreta_api/client/api.dart';
 import 'package:folio/api/login.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -53,8 +55,8 @@ class _KretenLoginWidgetState extends State<KretenLoginWidget>
   static const int _maxAutoRetries = 3;
   bool _hasLoadedOnce = false;
 
-  static const _loginUrl =
-      'https://idp.e-kreta.hu/connect/authorize?prompt=login&nonce=wylCrqT4oN6PPgQn2yQB0euKei9nJeZ6_ffJ-VpSKZU&response_type=code&code_challenge_method=S256&scope=openid%20email%20offline_access%20kreta-ellenorzo-webapi.public%20kreta-eugyintezes-webapi.public%20kreta-fileservice-webapi.public%20kreta-mobile-global-webapi.public%20kreta-dkt-webapi.public%20kreta-ier-webapi.public&code_challenge=HByZRRnPGb-Ko_wTI7ibIba1HQ6lor0ws4bcgReuYSQ&redirect_uri=https://mobil.e-kreta.hu/ellenorzo-student/prod/oauthredirect&client_id=kreta-ellenorzo-student-mobile-ios&state=folio_student_mobile';
+  // a fresh authorize URL (random PKCE + nonce) is built per login attempt
+  late final String _loginUrl;
 
   static final Uri _redirectUri = Uri.parse(
     'https://mobil.e-kreta.hu/ellenorzo-student/prod/oauthredirect',
@@ -81,6 +83,7 @@ class _KretenLoginWidgetState extends State<KretenLoginWidget>
   @override
   void initState() {
     super.initState();
+    _loginUrl = KretaAuth.buildAuthUrl();
 
     _animationController = AnimationController(
       vsync: this, // Use the TickerProviderStateMixin
@@ -89,9 +92,7 @@ class _KretenLoginWidgetState extends State<KretenLoginWidget>
 
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setUserAgent(
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-      )
+      ..setUserAgent(KretaAPI.webViewUserAgent)
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (n) async {
@@ -385,9 +386,8 @@ class _KretaBgLoginWidgetState extends State<KretaBgLoginWidget> {
   String? _savedIdpApplication;
   String? _savedIdpRememberBrowser;
 
-  // Same authorize URL as KretenLoginWidget — goes directly to IDP login page
-  static const _loginUrl =
-      'https://idp.e-kreta.hu/connect/authorize?prompt=login&nonce=wylCrqT4oN6PPgQn2yQB0euKei9nJeZ6_ffJ-VpSKZU&response_type=code&code_challenge_method=S256&scope=openid%20email%20offline_access%20kreta-ellenorzo-webapi.public%20kreta-eugyintezes-webapi.public%20kreta-fileservice-webapi.public%20kreta-mobile-global-webapi.public%20kreta-dkt-webapi.public%20kreta-ier-webapi.public&code_challenge=HByZRRnPGb-Ko_wTI7ibIba1HQ6lor0ws4bcgReuYSQ&redirect_uri=https://mobil.e-kreta.hu/ellenorzo-student/prod/oauthredirect&client_id=kreta-ellenorzo-student-mobile-ios&state=folio_student_mobile';
+  // same fresh authorize URL approach as KretenLoginWidget
+  late final String _loginUrl;
 
   static final Uri _redirectUri = Uri.parse(
     'https://mobil.e-kreta.hu/ellenorzo-student/prod/oauthredirect',
@@ -401,11 +401,10 @@ class _KretaBgLoginWidgetState extends State<KretaBgLoginWidget> {
   @override
   void initState() {
     super.initState();
+    _loginUrl = KretaAuth.buildAuthUrl();
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setUserAgent(
-        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
-      )
+      ..setUserAgent(KretaAPI.webViewUserAgent)
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (n) async {

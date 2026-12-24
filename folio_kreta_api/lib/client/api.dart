@@ -5,7 +5,25 @@ class KretaAPI {
   static const login = BaseKreta.kretaIdp + KretaApiEndpoints.token;
   static const logout = BaseKreta.kretaIdp + KretaApiEndpoints.revoke;
   static const nonce = BaseKreta.kretaIdp + KretaApiEndpoints.nonce;
-  static const clientId = "kreta-ellenorzo-student-mobile-ios";
+  static const clientId = "kreta-ellenorzo-student-mobile-android";
+
+  /// Official Android app id and version. Bump [appVersion] as the official
+  /// app is updated so the user agent doesn't look stale.
+  static const appId = "hu.ekreta.student";
+  static const appVersion = "5.15.0";
+
+  /// User agent sent to both the IdP and the API, the way the official
+  /// Android app does it: `hu.ekreta.student/<version>/<model>/<android>/<sdk>`.
+  /// [initKretaUserAgent] fills in the real device at startup so installs
+  /// blend in instead of all sending one string; until then a plausible
+  /// default stands in.
+  static String userAgent = "$appId/$appVersion/Pixel 7/14/34";
+
+  /// User agent for the login WebView, an Android Chrome on the same device.
+  /// Also set by [initKretaUserAgent].
+  static String webViewUserAgent =
+      "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36";
 
   // ELLENORZO API
   static String notes(String iss) =>
