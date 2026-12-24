@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:folio/helpers/average_helper.dart';
 import 'package:folio/ui/widgets/grade/grade_tile.dart';
 import 'package:folio_kreta_api/models/grade.dart';
 
@@ -21,17 +20,21 @@ class GradeGraph extends StatelessWidget {
     final points = grades
         .where((g) =>
             (g.type == GradeType.midYear || g.type == GradeType.ghost) &&
-            g.value.value > 0)
+            _graphValue(g) > 0 &&
+            _graphWeight(g) > 0)
         .toList()
       ..sort((a, b) => a.date.compareTo(b.date));
 
     if (points.length < 2) return const SizedBox();
 
-    // Running average: each spot = avg of all grades up to that index
+    // Running average: each spot = weighted avg of all grades up to that index
     final spots = <FlSpot>[];
+    double sum = 0, weights = 0;
     for (int i = 0; i < points.length; i++) {
-      final avg = AverageHelper.averageEvals(points.sublist(0, i + 1));
-      spots.add(FlSpot(i.toDouble(), avg));
+      final w = _graphWeight(points[i]);
+      sum += _graphValue(points[i]) * w;
+      weights += w;
+      spots.add(FlSpot(i.toDouble(), sum / weights));
     }
 
     // Grade-color gradient anchored to the ACTUAL data range (not chart height).
@@ -185,5 +188,24 @@ class GradeGraph extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Grade value on the 1-5 scale; percentage grades are converted.
+  static int _graphValue(Grade g) {
+    final v = g.value.value;
+    if (!g.value.percentage) return v;
+    if (v >= 80) return 5;
+    if (v >= 60) return 4;
+    if (v >= 40) return 3;
+    if (v >= 20) return 2;
+    if (v >= 1) return 1;
+    return 0;
+  }
+
+  /// Percentage grades often come with 0 weight; count them as 100%.
+  static int _graphWeight(Grade g) {
+    final w = g.value.weight;
+    if (g.value.percentage && w <= 0) return 100;
+    return w;
   }
 }
