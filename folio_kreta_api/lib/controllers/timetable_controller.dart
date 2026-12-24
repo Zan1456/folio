@@ -118,6 +118,14 @@ class TimetableController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Re-sorts the current week from already loaded data (e.g. after the
+  // user changed lesson times)
+  void refresh(BuildContext context) {
+    if (days == null) return;
+    days = _sortDays(currentWeek, context: context);
+    notifyListeners();
+  }
+
   bool _setWeek(Week week) {
     int id = getWeekId(week);
     if (id > 51) return true; // Max 52.

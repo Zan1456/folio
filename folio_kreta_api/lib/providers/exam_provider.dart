@@ -5,13 +5,17 @@ import 'package:folio_kreta_api/client/api.dart';
 import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/demo/demo_data.dart';
 import 'package:folio_kreta_api/models/exam.dart';
+import 'package:folio_kreta_api/models/lesson.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class ExamProvider with ChangeNotifier {
   late List<Exam> _exams;
+  // created by the user, stored only on the device
+  List<Exam> _customExams = [];
   late BuildContext _context;
-  List<Exam> get exams => _exams;
+  List<Exam> get exams => [..._exams, ..._customExams];
+  List<Exam> get customExams => _customExams;
 
   ExamProvider({
     List<Exam> initialExams = const [],
@@ -20,7 +24,44 @@ class ExamProvider with ChangeNotifier {
     _exams = List.castFrom(initialExams);
     _context = context;
 
-    if (_exams.isEmpty) restore();
+    if (_exams.isEmpty) {
+      restore();
+    } else {
+      restoreCustom();
+    }
+  }
+
+  Future<void> restoreCustom() async {
+    String? userId = Provider.of<UserProvider>(_context, listen: false).id;
+    if (userId == null) return;
+
+    _customExams = await Provider.of<DatabaseProvider>(_context, listen: false)
+        .userQuery
+        .getCustomExams(userId: userId);
+    notifyListeners();
+  }
+
+  List<Exam> customForLesson(Lesson lesson) =>
+      _customExams.where((e) => e.isForLesson(lesson)).toList();
+
+  Future<void> addCustom(Exam exam) async {
+    _customExams.add(exam);
+    await _storeCustom();
+  }
+
+  Future<void> removeCustom(String id) async {
+    _customExams.removeWhere((e) => e.id == id);
+    await _storeCustom();
+  }
+
+  Future<void> _storeCustom() async {
+    String? userId = Provider.of<UserProvider>(_context, listen: false).id;
+    if (userId == null) return;
+
+    await Provider.of<DatabaseProvider>(_context, listen: false)
+        .userStore
+        .storeCustomExams(_customExams, userId: userId);
+    await convertBySettings();
   }
 
   Future<void> restore() async {
@@ -32,6 +73,9 @@ class ExamProvider with ChangeNotifier {
           .userQuery
           .getExams(userId: userId);
       _exams = dbExams;
+      _customExams = await Provider.of<DatabaseProvider>(_context, listen: false)
+          .userQuery
+          .getCustomExams(userId: userId);
       notifyListeners();
       await convertBySettings();
     }
@@ -55,7 +99,7 @@ class ExamProvider with ChangeNotifier {
                     Provider.of<UserProvider>(_context, listen: false).user!.id)
             : {};
 
-    for (Exam exam in _exams) {
+    for (Exam exam in exams) {
       exam.subject.renamedTo =
           renamedSubjects.isNotEmpty ? renamedSubjects[exam.subject.id] : null;
       exam.teacher.renamedTo =

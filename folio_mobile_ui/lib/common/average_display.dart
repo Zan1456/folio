@@ -1,3 +1,4 @@
+import 'package:folio/ui/app_lock.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:folio/theme/colors/colors.dart';
 import 'package:folio/ui/widgets/grade/grade_tile.dart';
@@ -37,7 +38,7 @@ class AverageDisplay extends StatelessWidget {
       maxLines: 1,
     );
 
-    return Container(
+    return AppLockBlur(child: Container(
       width: (border ? 57.0 : 54.0) * scale,
       padding: (border && dashed)
           ? null
@@ -70,6 +71,6 @@ class AverageDisplay extends StatelessWidget {
               ),
             )
           : txtWidget,
-    );
+    ));
   }
 }

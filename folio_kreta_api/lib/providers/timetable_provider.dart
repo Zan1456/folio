@@ -5,11 +5,15 @@ import 'package:folio_kreta_api/client/api.dart';
 import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/demo/demo_data.dart';
 import 'package:folio_kreta_api/models/lesson.dart';
+import 'package:folio_kreta_api/models/lesson_time_override.dart';
 import 'package:folio_kreta_api/models/week.dart';
 import 'package:flutter/foundation.dart';
 
 class TimetableProvider with ChangeNotifier {
   Map<Week, List<Lesson>> lessons = {};
+  List<LessonTimeOverride> timeOverrides = [];
+  // bumped whenever the user edits lesson times
+  final ValueNotifier<int> timeOverridesVersion = ValueNotifier(0);
   String? _activeUserId;
   late final UserProvider _user;
   late final DatabaseProvider _database;
@@ -29,6 +33,7 @@ class TimetableProvider with ChangeNotifier {
   @override
   void dispose() {
     _user.removeListener(_onUserChanged);
+    timeOverridesVersion.dispose();
     super.dispose();
   }
 
@@ -38,6 +43,7 @@ class TimetableProvider with ChangeNotifier {
 
     _activeUserId = userId;
     lessons = {};
+    timeOverrides = [];
     notifyListeners();
     restoreUser();
   }
@@ -72,6 +78,9 @@ class TimetableProvider with ChangeNotifier {
     Map<String, String> customRoundings =
         await _database.userQuery.getRoundings(userId: _user.user!.id);
 
+    timeOverrides =
+        await _database.userQuery.getLessonTimeOverrides(userId: _user.id!);
+
     for (Lesson lesson in lessons.values.expand((e) => e)) {
       lesson.subject.renamedTo = renamedSubjects.isNotEmpty
           ? renamedSubjects[lesson.subject.id]
@@ -86,6 +95,83 @@ class TimetableProvider with ChangeNotifier {
           : null;
     }
 
+    _applyTimeOverrides();
+
+    notifyListeners();
+  }
+
+  // Resets every lesson to its original time, then applies user overrides
+  void _applyTimeOverrides() {
+    for (Lesson lesson in lessons.values.expand((e) => e)) {
+      lesson.start = lesson.originalStart;
+      lesson.end = lesson.originalEnd;
+      lesson.timeOverrideId = null;
+
+      if (lesson.isEmpty || lesson.subject.id == '') continue;
+
+      final override = LessonTimeOverride.find(timeOverrides, lesson);
+      if (override == null) continue;
+
+      final day = DateTime(lesson.date.year, lesson.date.month, lesson.date.day);
+      lesson.start = day.add(Duration(minutes: override.start));
+      lesson.end = day.add(Duration(minutes: override.end));
+      lesson.timeOverrideId = override.id;
+    }
+  }
+
+  /// Sets new start/end times (minutes since midnight) for the given lessons.
+  ///
+  /// A weekly change also clears one-time changes of the edited lessons on
+  /// that date. Changes matching the time the lesson would have anyway are
+  /// removed instead of stored.
+  Future<void> setLessonTimes(
+    List<({Lesson lesson, int start, int end})> changes, {
+    required LessonOverrideScope scope,
+  }) async {
+    for (final change in changes) {
+      final lesson = change.lesson;
+      final override = LessonTimeOverride.forLesson(lesson,
+          scope: scope, start: change.start, end: change.end);
+
+      timeOverrides.removeWhere((o) => o.id == override.id);
+
+      int baseStart = LessonTimeOverride.minutesOf(lesson.originalStart);
+      int baseEnd = LessonTimeOverride.minutesOf(lesson.originalEnd);
+
+      if (scope == LessonOverrideScope.weekly) {
+        timeOverrides.removeWhere((o) =>
+            o.scope == LessonOverrideScope.once && o.matches(lesson));
+      } else {
+        final weekly = LessonTimeOverride.find(timeOverrides, lesson);
+        if (weekly != null) {
+          baseStart = weekly.start;
+          baseEnd = weekly.end;
+        }
+      }
+
+      if (change.start != baseStart || change.end != baseEnd) {
+        timeOverrides.add(override);
+      }
+    }
+
+    await _storeTimeOverrides();
+  }
+
+  Future<void> removeTimeOverrides(Iterable<String> ids) async {
+    final remove = ids.toSet();
+    timeOverrides.removeWhere((o) => remove.contains(o.id));
+    await _storeTimeOverrides();
+  }
+
+  Future<void> _storeTimeOverrides() async {
+    final userId = _user.id;
+    if (userId == null) return;
+
+    await _database.userStore
+        .storeLessonTimeOverrides(timeOverrides, userId: userId);
+
+    _applyTimeOverrides();
+    timeOverridesVersion.value++;
     notifyListeners();
   }
 
@@ -105,6 +191,7 @@ class TimetableProvider with ChangeNotifier {
 
     if (DemoData.isDemo(user.id)) {
       lessons = DemoData.timetable;
+      _applyTimeOverrides();
       notifyListeners();
       return;
     }

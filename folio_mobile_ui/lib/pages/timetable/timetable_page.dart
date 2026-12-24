@@ -3,6 +3,7 @@ import 'package:animations/animations.dart';
 import 'package:i18n_extension/i18n_extension.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/ui/app_lock.dart';
 import 'package:folio/utils/format.dart';
 import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/models/week.dart';
@@ -17,6 +18,7 @@ import 'package:folio_mobile_ui/common/empty.dart';
 import 'package:folio_mobile_ui/common/system_chrome.dart';
 import 'package:folio_kreta_api/controllers/timetable_controller.dart';
 import 'package:folio_mobile_ui/common/widgets/lesson/lesson_viewable.dart';
+import 'package:folio_mobile_ui/common/widgets/lesson/lesson_time_editor.dart';
 import 'package:folio_mobile_ui/pages/timetable/fs_timetable.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_route_handler.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
@@ -38,13 +40,16 @@ class TimetablePage extends StatefulWidget {
       {Week? week, DateTime? day, Lesson? lesson}) {
     // Go to timetable page with arguments
     NavigationScreen.of(context)
-        ?.customRoute(navigationPageRoute((context) => TimetablePage(
-              initialDay: lesson?.date ?? day,
-              initialWeek: lesson?.date != null
-                  ? Week.fromDate(lesson!.date)
-                  : day != null
-                      ? Week.fromDate(day)
-                      : week,
+        ?.customRoute(navigationPageRoute((context) => AppLockPageGate(
+              page: "timetable",
+              child: TimetablePage(
+                initialDay: lesson?.date ?? day,
+                initialWeek: lesson?.date != null
+                    ? Week.fromDate(lesson!.date)
+                    : day != null
+                        ? Week.fromDate(day)
+                        : week,
+              ),
             )));
 
     NavigationScreen.of(context)?.setPage("timetable");
@@ -97,6 +102,10 @@ class TimetablePageState extends State<TimetablePage>
     await Provider.of<TimetableProvider>(context, listen: false).restoreUser();
     await Provider.of<KretaClient>(context, listen: false).refreshLogin();
     if (mounted) _controller.jump(_controller.currentWeek, context: context);
+  }
+
+  void _timeOverridesListener() {
+    if (mounted) _controller.refresh(context);
   }
 
   // When the app comes to foreground, refresh the timetable
@@ -159,6 +168,10 @@ class TimetablePageState extends State<TimetablePage>
     user = Provider.of<UserProvider>(context, listen: false);
     user.addListener(_userListener);
 
+    // re-sort the week when the user changes lesson times
+    timetableProvider = Provider.of<TimetableProvider>(context, listen: false);
+    timetableProvider.timeOverridesVersion.addListener(_timeOverridesListener);
+
     // listen for lesson customization
     db = Provider.of<DatabaseProvider>(context, listen: false);
     getCustom();
@@ -172,6 +185,8 @@ class TimetablePageState extends State<TimetablePage>
     _tabController.dispose();
     _controller.dispose();
     user.removeListener(_userListener);
+    timetableProvider.timeOverridesVersion
+        .removeListener(_timeOverridesListener);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -547,7 +562,20 @@ class TimetablePageState extends State<TimetablePage>
                                                           : 8.0,
                                                       bottom: 6.0,
                                                       left: 50.0),
-                                                  child: Container(
+                                                  child: InkWell(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            16.0),
+                                                    onTap: () {
+                                                      performHapticFeedback(
+                                                          settingsProvider
+                                                              .vibrate);
+                                                      LessonTimeEditor
+                                                          .showBreak(context,
+                                                              before: before,
+                                                              after: lesson);
+                                                    },
+                                                    child: Container(
                                                     padding:
                                                         const EdgeInsets.all(
                                                             10.0),
@@ -634,6 +662,7 @@ class TimetablePageState extends State<TimetablePage>
                                                           )
                                                       ],
                                                     ),
+                                                  ),
                                                   ),
                                                 ),
                                               LessonViewable(
@@ -742,6 +771,30 @@ class TimetablePageState extends State<TimetablePage>
                   .update(showBreaks: v);
 
               Navigator.of(context, rootNavigator: true).pop();
+            },
+          ),
+        ),
+        const SizedBox(
+          height: 10.0,
+        ),
+        Container(
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12.0),
+              color: Theme.of(context).colorScheme.surface),
+          child: ListTile(
+            contentPadding: const EdgeInsets.only(left: 16.0, right: 10.0),
+            title: Row(
+              children: [
+                const Icon(Icons.edit_calendar_rounded),
+                const SizedBox(width: 10.0),
+                Text('modified_times'.i18n),
+              ],
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () {
+              performHapticFeedback(settingsProvider.vibrate);
+              Navigator.of(context, rootNavigator: true).pop();
+              LessonTimeOverridesSheet.show(context);
             },
           ),
         ),

@@ -129,6 +129,31 @@ class LessonTile extends StatelessWidget {
       }
     }
 
+    // Exams and homework added by the user
+    if (!lesson.isEmpty) {
+      for (final homework in Provider.of<HomeworkProvider>(context)
+          .customForLesson(lesson)) {
+        subtiles.add(LessonSubtile(
+          type: LessonSubtileType.homework,
+          title: homework.content,
+          onCardColor: onCardColor,
+          onPressed: () =>
+              HomeworkPopup.show(homework: homework, context: context),
+        ));
+      }
+      for (final exam
+          in Provider.of<ExamProvider>(context).customForLesson(lesson)) {
+        subtiles.add(LessonSubtile(
+          type: LessonSubtileType.exam,
+          title: exam.description != ""
+              ? exam.description
+              : exam.mode?.description ?? "exam".i18n,
+          onCardColor: onCardColor,
+          onPressed: () => ExamPopup.show(context: context, exam: exam),
+        ));
+      }
+    }
+
     final cleanDesc = lesson.description
         .replaceAll(lesson.subject.name.specialChars().toLowerCase(), '');
 
@@ -236,6 +261,8 @@ class LessonTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
+                        fontStyle:
+                            lesson.isTimeModified ? FontStyle.italic : null,
                         color: sidebarTimeColor,
                         height: 1.2,
                       ),
@@ -245,10 +272,21 @@ class LessonTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w500,
+                        fontStyle:
+                            lesson.isTimeModified ? FontStyle.italic : null,
                         color: sidebarTimeColor,
                         height: 1.2,
                       ),
                     ),
+                    if (lesson.isTimeModified)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2.0),
+                        child: Icon(
+                          Icons.edit_calendar_rounded,
+                          size: 11.0,
+                          color: sidebarTimeColor,
+                        ),
+                      ),
                   ],
                 ],
               ),

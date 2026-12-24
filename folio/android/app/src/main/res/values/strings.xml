@@ -3,4 +3,8 @@
     <string name="appwidget_text">Órarend Widget</string>
     <string name="add_widget">Add widget</string>
     <string name="app_widget_description">Mindig lásd, milyen órád lesz, a kezdőképernyőd kényelméből.</string>
+    <string name="widget_timetable_name">Órarend</string>
+    <string name="widget_timetable_description">A mai (vagy következő) nap órái, a Folio stílusában.</string>
+    <string name="widget_live_name">Élő óra</string>
+    <string name="widget_live_description">A jelenlegi óra hátralévő ideje és a következő óra.</string>
 </resources>

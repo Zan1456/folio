@@ -7,26 +7,34 @@ import 'package:folio_mobile_ui/pages/notes/notes_page.dart';
 // import 'package:folio_mobile_ui/pages/messages/messages_page.dart';
 import 'package:folio_mobile_ui/pages/timetable/timetable_page.dart';
 import 'package:flutter/material.dart';
+import 'package:folio/ui/app_lock.dart';
 import 'package:animations/animations.dart';
 
 Route navigationRouteHandler(RouteSettings settings) {
+  final route = _pageRoute(settings);
+  final name = settings.name ?? "home";
+  return navigationPageRoute(
+      (context) => AppLockPageGate(page: name, child: route(context)));
+}
+
+Widget Function(BuildContext) _pageRoute(RouteSettings settings) {
   switch (settings.name) {
     case "home":
-      return navigationPageRoute((context) => const HomePage());
+      return (context) => const HomePage();
     case "grades":
-      return navigationPageRoute((context) => const GradesPage());
+      return (context) => const GradesPage();
     case "timetable":
-      return navigationPageRoute((context) => const TimetablePage());
+      return (context) => const TimetablePage();
     case "notes":
-      return navigationPageRoute((context) => const NotesPage());
+      return (context) => const NotesPage();
     case "absences":
-      return navigationPageRoute((context) => const AbsencesPage());
+      return (context) => const AbsencesPage();
     case "messages":
-      return navigationPageRoute((context) => const MessagesPage());
+      return (context) => const MessagesPage();
     // case "absences":
-    //   return navigationPageRoute((context) => const AbsencesPage());
+    //   return (context) => const AbsencesPage();
     default:
-      return navigationPageRoute((context) => const HomePage());
+      return (context) => const HomePage();
   }
 }
 

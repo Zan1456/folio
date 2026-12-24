@@ -1,3 +1,4 @@
+import 'package:folio/ui/app_lock.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -117,8 +118,6 @@ class _GradesPageState extends State<GradesPage>
 
     _sheetController = _scaffoldKey.currentState?.showBottomSheet(
       (ctx) => RoundedBottomSheet(
-        borderRadius: 14.0,
-        showHandle: false,
         child: GradeCalculator(subject),
       ),
       backgroundColor: const Color(0x00000000),
@@ -204,7 +203,9 @@ class _GradesPageState extends State<GradesPage>
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: GradeGraph(grades, classAvg: classAvg),
+                  child: AppLockBlur(
+                      sigma: 8.0,
+                      child: GradeGraph(grades, classAvg: classAvg)),
                 ),
               ],
               const SizedBox(height: 16),
@@ -336,191 +337,201 @@ class _GradesPageState extends State<GradesPage>
 
     return Scaffold(
       key: _scaffoldKey,
-      body: Column(
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius:
-                  const BorderRadius.vertical(bottom: Radius.circular(28.0)),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 0.0),
-                    child: Row(
-                      children: [
-                        if (Navigator.of(context).canPop()) ...[
-                          GestureDetector(
-                            onTap: () => Navigator.of(context).maybePop(),
-                            child: Container(
-                              padding: const EdgeInsets.all(8.0),
+      // tapping empty space outside the calculator sheet closes it; buttons
+      // underneath (e.g. deleting a ghost grade) still receive their taps
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap:
+            _sheetController != null ? () => _sheetController?.close() : null,
+        child: Column(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer,
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(28.0)),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 0.0),
+                      child: Row(
+                        children: [
+                          // the open calculator sheet makes the route poppable
+                          if (_sheetController == null &&
+                              Navigator.of(context).canPop()) ...[
+                            GestureDetector(
+                              onTap: () => Navigator.of(context).maybePop(),
+                              child: Container(
+                                padding: const EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.onPrimaryContainer
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                child: Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  size: 18.0,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12.0),
+                          ],
+                          Text(
+                            'page_title_grades'.i18n,
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                          if (currentAvg > 0) ...[
+                            const SizedBox(width: 10.0),
+                            AppLockBlur(
+                                child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: colorScheme.onPrimaryContainer
                                     .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12.0),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                size: 18.0,
-                                color: colorScheme.onPrimaryContainer,
+                              child: Text(
+                                currentAvg.toStringAsFixed(2),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                            )),
+                          ],
+                          const Spacer(),
+                          if (_sheetController == null &&
+                              _tabController.index == 1 &&
+                              !isCalcMode)
+                            GestureDetector(
+                              onTap: () => _openCalculator(context),
+                              child: Container(
+                                padding: const EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.onPrimaryContainer
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                child: Icon(
+                                  Icons.calculate_outlined,
+                                  size: 18.0,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12.0),
                         ],
-                        Text(
-                          'page_title_grades'.i18n,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                        if (currentAvg > 0) ...[
-                          const SizedBox(width: 10.0),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: colorScheme.onPrimaryContainer
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              currentAvg.toStringAsFixed(2),
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                        ],
-                        const Spacer(),
-                        if (_sheetController == null &&
-                            _tabController.index == 1 &&
-                            !isCalcMode)
-                          GestureDetector(
-                            onTap: () => _openCalculator(context),
-                            child: Container(
-                              padding: const EdgeInsets.all(8.0),
-                              decoration: BoxDecoration(
-                                color: colorScheme.onPrimaryContainer
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Icon(
-                                Icons.calculate_outlined,
-                                size: 18.0,
-                                color: colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
+                      ),
+                    ),
+                    TabBar(
+                      controller: _tabController,
+                      dividerColor: Colors.transparent,
+                      labelColor: colorScheme.secondary,
+                      unselectedLabelColor: colorScheme.onPrimaryContainer
+                          .withValues(alpha: 0.65),
+                      labelStyle: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                      unselectedLabelStyle: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                      ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicatorPadding: const EdgeInsets.symmetric(
+                          horizontal: 8.0, vertical: 6.0),
+                      isScrollable: false,
+                      indicator: BoxDecoration(
+                        color: colorScheme.secondary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(14.0),
+                      ),
+                      overlayColor: WidgetStateProperty.all(
+                        colorScheme.secondary.withValues(alpha: 0.08),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
+                      tabs: [
+                        Tab(text: 'subjects_tab'.i18n),
+                        Tab(text: 'grades_tab'.i18n),
                       ],
                     ),
-                  ),
-                  TabBar(
-                    controller: _tabController,
-                    dividerColor: Colors.transparent,
-                    labelColor: colorScheme.secondary,
-                    unselectedLabelColor:
-                        colorScheme.onPrimaryContainer.withValues(alpha: 0.65),
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13.5,
-                    ),
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 8.0, vertical: 6.0),
-                    isScrollable: false,
-                    indicator: BoxDecoration(
-                      color: colorScheme.secondary.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14.0),
-                    ),
-                    overlayColor: WidgetStateProperty.all(
-                      colorScheme.secondary.withValues(alpha: 0.08),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
-                    tabs: [
-                      Tab(text: 'subjects_tab'.i18n),
-                      Tab(text: 'grades_tab'.i18n),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _SubjectsTab(
-                  gradeProvider: gradeProvider,
-                  settings: settings,
-                  subjects: subjects,
-                  subjectAvgMap: subjectAvgMap,
-                  currentAvg: currentAvg,
-                  prevAvg: prevAvg,
-                  totalClassAvg: totalClassAvg,
-                  subjectAvg: subjectAvg,
-                  filteredGrades: filtered,
-                  periodDays: _periodDays,
-                  currentPeriodKey: currentPeriodKey,
-                  onPeriodTap: () => _showPeriodModal(context),
-                  onSubjectTap: (subject, groupAvg) {
-                    setState(() {
-                      _selectedSubject = subject;
-                      _selectedGroupAvg = groupAvg;
-                    });
-                    _tabController.animateTo(1);
-                  },
-                  onShowStats: (grades) =>
-                      _showStatsModal(context, grades, totalClassAvg),
-                ),
-                _selectedSubject != null
-                    ? _SubjectGradesView(
-                        key: ValueKey(_selectedSubject),
-                        subject: _selectedSubject!,
-                        groupAverage: _selectedGroupAvg,
-                      )
-                    : Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.school_outlined,
-                              size: 52,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.2),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'select_subject'.i18n,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w500,
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _SubjectsTab(
+                    gradeProvider: gradeProvider,
+                    settings: settings,
+                    subjects: subjects,
+                    subjectAvgMap: subjectAvgMap,
+                    currentAvg: currentAvg,
+                    prevAvg: prevAvg,
+                    totalClassAvg: totalClassAvg,
+                    subjectAvg: subjectAvg,
+                    filteredGrades: filtered,
+                    periodDays: _periodDays,
+                    currentPeriodKey: currentPeriodKey,
+                    onPeriodTap: () => _showPeriodModal(context),
+                    onSubjectTap: (subject, groupAvg) {
+                      setState(() {
+                        _selectedSubject = subject;
+                        _selectedGroupAvg = groupAvg;
+                      });
+                      _tabController.animateTo(1);
+                    },
+                    onShowStats: (grades) =>
+                        _showStatsModal(context, grades, totalClassAvg),
+                  ),
+                  _selectedSubject != null
+                      ? _SubjectGradesView(
+                          key: ValueKey(_selectedSubject),
+                          subject: _selectedSubject!,
+                          groupAverage: _selectedGroupAvg,
+                        )
+                      : Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.school_outlined,
+                                size: 52,
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
-                                    .withValues(alpha: 0.4),
+                                    .withValues(alpha: 0.2),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 12),
+                              Text(
+                                'select_subject'.i18n,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -695,13 +706,16 @@ class _HeroCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      currentAvg.toStringAsFixed(2),
-                      style: TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                        color: onColor,
+                    AppLockBlur(
+                      sigma: 9.0,
+                      child: Text(
+                        currentAvg.toStringAsFixed(2),
+                        style: TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                          color: onColor,
+                        ),
                       ),
                     ),
                   ],
@@ -803,6 +817,10 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return AppLockBlur(child: _content());
+  }
+
+  Widget _content() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -982,7 +1000,9 @@ class _SubjectGradesView extends StatelessWidget {
             Panel(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(4, 12, 12, 4),
-                child: GradeGraph(subjectGrades, classAvg: groupAverage),
+                child: AppLockBlur(
+                    sigma: 8.0,
+                    child: GradeGraph(subjectGrades, classAvg: groupAverage)),
               ),
             ),
           ],
@@ -1011,7 +1031,11 @@ class _SubjectGradesView extends StatelessWidget {
             ),
           ],
 
-          SizedBox(height: isCalcMode ? 269 : 0),
+          // leave room for the calculator sheet
+          ValueListenableBuilder<double>(
+            valueListenable: GradeCalculator.sheetHeight,
+            builder: (context, height, _) => SizedBox(height: height),
+          ),
         ],
       ),
     );

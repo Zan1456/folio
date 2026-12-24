@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Defaults matching the app's filc theme; replaced at runtime by the user's theme -->
+<resources>
+    <color name="widget_background">#FFFAFFF0</color>
+    <color name="widget_card">#FFF3FBDE</color>
+    <color name="widget_text">#FF000000</color>
+    <color name="widget_text_secondary">#8A000000</color>
+    <color name="widget_accent">#FF4F6A0F</color>
+    <color name="widget_track">#1F000000</color>
+</resources>

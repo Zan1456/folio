@@ -13,6 +13,7 @@ extension Localization on String {
           "full_screen_timetable": "Full Screen Timetable",
           "show_breaks": "Show Breaks",
           "show_exams_homework": "Exams and Homework",
+          "modified_times": "Changed times",
         },
         "hu-HU": {
           "timetable": "Órarend",
@@ -24,6 +25,7 @@ extension Localization on String {
           "full_screen_timetable": "Teljes képernyős órarend",
           "show_breaks": "Szünetek megjelenítése",
           "show_exams_homework": "Dolgozatok és házik",
+          "modified_times": "Módosított időpontok",
         },
         "de-DE": {
           "timetable": "Zeitplan",
@@ -35,6 +37,7 @@ extension Localization on String {
           "full_screen_timetable": "Vollbildfahrplan",
           "show_breaks": "Pausen anzeigen",
           "show_exams_homework": "Referate und Hausaufgaben",
+          "modified_times": "Geänderte Zeiten",
         },
       };
 

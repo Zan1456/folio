@@ -13,6 +13,9 @@ extension Localization on String {
           "done": "Done",
           "cancel": "Cancel",
           "year_index": "Lesson Number",
+          "edit_time": "Edit time",
+          "add_exam": "Add exam",
+          "add_homework": "Add homework",
         },
         "hu-HU": {
           "Room": "Terem",
@@ -24,6 +27,9 @@ extension Localization on String {
           "done": "Kész",
           "cancel": "Mégse",
           "year_index": "Éves óraszám",
+          "edit_time": "Időpont módosítása",
+          "add_exam": "Dolgozat hozzáadása",
+          "add_homework": "Házi feladat hozzáadása",
         },
         "de-DE": {
           "Room": "Raum",
@@ -35,6 +41,9 @@ extension Localization on String {
           "done": "Erledigt",
           "cancel": "Abbrechen",
           "year_index": "Ordinalzahl",
+          "edit_time": "Zeit bearbeiten",
+          "add_exam": "Prüfung hinzufügen",
+          "add_homework": "Hausaufgabe hinzufügen",
         }
       };
 

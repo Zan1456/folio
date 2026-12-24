@@ -42,6 +42,7 @@ import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio_mobile_ui/common/action_button.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
 import 'package:folio_mobile_ui/common/splitted_panel/splitted_panel.dart';
+import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:folio_mobile_ui/common/widgets/update/update_viewable.dart';
 import 'package:folio_mobile_ui/screens/settings/live_activity_consent_dialog.dart';
 import 'package:folio_mobile_ui/screens/settings/navbar_order_screen.dart';
@@ -53,6 +54,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'settings_screen.i18n.dart';
+import 'app_lock_settings.dart' show AppLockSettingsSection;
 // ignore: unused_import
 import 'submenu/submenu_screen.i18n.dart' hide SettingsLocalization;
 
@@ -519,6 +521,420 @@ class SettingsScreenState extends State<SettingsScreen>
       ),
     );
   }
+
+  // Opens sub settings of a settings row in a modal. [builder] gets the
+  // modal's setState, so the extracted items rebuild inside it.
+  void _showSubSettings({
+    required String title,
+    required IconData icon,
+    required List<Widget> Function(StateSetter setState) builder,
+  }) {
+    showRoundedModalBottomSheet(
+      context,
+      child: StatefulBuilder(
+        builder: (modalContext, setState) => Consumer<SettingsProvider>(
+          builder: (_, __, ___) => ConstrainedBox(
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(modalContext).size.height * 0.85),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14.0),
+                    child: Row(
+                      children: [
+                        Icon(icon,
+                            color: Theme.of(context).colorScheme.secondary),
+                        const SizedBox(width: 10.0),
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 20.0,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.of(context).text,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...builder(setState),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _notificationCategoryItems(StateSetter setState) => [
+        // Grades
+        PanelButton(
+          padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+          onPressed: () {
+            _haptic();
+            settings.update(
+                notificationsGradesEnabled:
+                    !settings.notificationsGradesEnabled);
+            setState(() {});
+          },
+          title: Text(
+            'notification_grades'.i18n,
+            style: TextStyle(
+                color: AppColors.of(context).text.withValues(
+                    alpha: settings.notificationsGradesEnabled
+                        ? .95
+                        : .25)),
+          ),
+          leading: Icon(
+            Icons.bookmark_rounded,
+            size: 22.0,
+            color: AppColors.of(context).text.withValues(
+                alpha:
+                    settings.notificationsGradesEnabled ? .95 : .25),
+          ),
+          trailing: Switch(
+            onChanged: (v) {
+              _haptic();
+              settings.update(notificationsGradesEnabled: v);
+              setState(() {});
+            },
+            value: settings.notificationsGradesEnabled,
+            activeColor: Theme.of(context).colorScheme.secondary,
+          ),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(12.0),
+              bottom: Radius.circular(4.0)),
+        ),
+        // Absences
+        PanelButton(
+          padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+          onPressed: () {
+            _haptic();
+            settings.update(
+                notificationsAbsencesEnabled:
+                    !settings.notificationsAbsencesEnabled);
+            setState(() {});
+          },
+          title: Text(
+            'notification_absences'.i18n,
+            style: TextStyle(
+                color: AppColors.of(context).text.withValues(
+                    alpha: settings.notificationsAbsencesEnabled
+                        ? .95
+                        : .25)),
+          ),
+          leading: Icon(
+            Icons.access_time_rounded,
+            size: 22.0,
+            color: AppColors.of(context).text.withValues(
+                alpha:
+                    settings.notificationsAbsencesEnabled ? .95 : .25),
+          ),
+          trailing: Switch(
+            onChanged: (v) {
+              _haptic();
+              settings.update(notificationsAbsencesEnabled: v);
+              setState(() {});
+            },
+            value: settings.notificationsAbsencesEnabled,
+            activeColor: Theme.of(context).colorScheme.secondary,
+          ),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(4.0),
+              bottom: Radius.circular(4.0)),
+        ),
+        // Messages
+        PanelButton(
+          padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+          onPressed: () {
+            _haptic();
+            settings.update(
+                notificationsMessagesEnabled:
+                    !settings.notificationsMessagesEnabled);
+            setState(() {});
+          },
+          title: Text(
+            'notification_messages'.i18n,
+            style: TextStyle(
+                color: AppColors.of(context).text.withValues(
+                    alpha: settings.notificationsMessagesEnabled
+                        ? .95
+                        : .25)),
+          ),
+          leading: Icon(
+            Icons.chat_bubble_outline_rounded,
+            size: 22.0,
+            color: AppColors.of(context).text.withValues(
+                alpha:
+                    settings.notificationsMessagesEnabled ? .95 : .25),
+          ),
+          trailing: Switch(
+            onChanged: (v) {
+              _haptic();
+              settings.update(notificationsMessagesEnabled: v);
+              setState(() {});
+            },
+            value: settings.notificationsMessagesEnabled,
+            activeColor: Theme.of(context).colorScheme.secondary,
+          ),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(4.0),
+              bottom: Radius.circular(4.0)),
+        ),
+        // Lessons
+        PanelButton(
+          padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+          onPressed: () {
+            _haptic();
+            settings.update(
+                notificationsLessonsEnabled:
+                    !settings.notificationsLessonsEnabled);
+            setState(() {});
+          },
+          title: Text(
+            'notification_lessons'.i18n,
+            style: TextStyle(
+                color: AppColors.of(context).text.withValues(
+                    alpha: settings.notificationsLessonsEnabled
+                        ? .95
+                        : .25)),
+          ),
+          leading: Icon(
+            Icons.school_rounded,
+            size: 22.0,
+            color: AppColors.of(context).text.withValues(
+                alpha:
+                    settings.notificationsLessonsEnabled ? .95 : .25),
+          ),
+          trailing: Switch(
+            onChanged: (v) {
+              _haptic();
+              settings.update(notificationsLessonsEnabled: v);
+              setState(() {});
+            },
+            value: settings.notificationsLessonsEnabled,
+            activeColor: Theme.of(context).colorScheme.secondary,
+          ),
+          borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(4.0),
+              bottom: Radius.circular(12.0)),
+        ),
+      ];
+
+  Widget _androidNotificationTypeItem(StateSetter setState) =>
+      PanelButton(
+        leading: Icon(Icons.smartphone_rounded,
+            size: 22.0,
+            color:
+                AppColors.of(context).text.withValues(alpha: .95)),
+        title: Text('android_notification_type'.i18n,
+            style: TextStyle(
+                color: AppColors.of(context)
+                    .text
+                    .withValues(alpha: .95))),
+        trailing: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: settings.androidLiveNotificationType,
+            isDense: true,
+            borderRadius: BorderRadius.circular(12.0),
+            dropdownColor: Theme.of(context).colorScheme.surface,
+            style: TextStyle(
+              fontSize: 14.0,
+              fontWeight: FontWeight.w500,
+              color: AppColors.of(context).text,
+            ),
+            items: [
+              DropdownMenuItem(
+                value: 'native',
+                child: Text('native_android'.i18n),
+              ),
+              const DropdownMenuItem(
+                value: 'hyper_os',
+                child: Text('HyperOS'),
+              ),
+            ],
+            onChanged: (v) {
+              if (v == null) return;
+              _haptic();
+              settings.update(androidLiveNotificationType: v);
+              setState(() {});
+            },
+          ),
+        ),
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(12.0),
+            bottom: Radius.circular(12.0)),
+      );
+
+  List<Widget> _countdownItems(StateSetter setState) => [
+        // Main toggle
+        PanelButton(
+          padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+          onPressed: () {
+            _haptic();
+            settings.update(
+                liveCountdownEnabled: !settings.liveCountdownEnabled);
+            setState(() {});
+          },
+          title: Text('countdown_enabled'.i18n,
+              style: TextStyle(
+                  color: AppColors.of(context).text.withValues(
+                      alpha:
+                          settings.liveCountdownEnabled ? .95 : .25))),
+          leading: Icon(Icons.timer_outlined,
+              size: 22.0,
+              color: AppColors.of(context).text.withValues(
+                  alpha: settings.liveCountdownEnabled ? .95 : .25)),
+          trailing: Switch(
+            onChanged: (v) {
+              _haptic();
+              settings.update(liveCountdownEnabled: v);
+              setState(() {});
+            },
+            value: settings.liveCountdownEnabled,
+            activeColor: Theme.of(context).colorScheme.secondary,
+          ),
+          borderRadius: BorderRadius.vertical(
+            top: const Radius.circular(12.0),
+            bottom: Radius.circular(
+                settings.liveCountdownEnabled ? 4.0 : 12.0),
+          ),
+        ),
+        if (settings.liveCountdownEnabled) ...[
+          // Before lesson toggle
+          _subSetting(PanelButton(
+            padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+            onPressed: () {
+              _haptic();
+              settings.update(
+                  liveCountdownBeforeLesson:
+                      !settings.liveCountdownBeforeLesson);
+              setState(() {});
+            },
+            title: Text('countdown_before_lesson'.i18n,
+                style: TextStyle(
+                    color: AppColors.of(context).text.withValues(
+                        alpha: settings.liveCountdownBeforeLesson
+                            ? .95
+                            : .25))),
+            leading: Icon(Icons.schedule_rounded,
+                size: 22.0,
+                color: AppColors.of(context).text.withValues(
+                    alpha: settings.liveCountdownBeforeLesson
+                        ? .95
+                        : .25)),
+            trailing: Switch(
+              onChanged: (v) {
+                _haptic();
+                settings.update(liveCountdownBeforeLesson: v);
+                setState(() {});
+              },
+              value: settings.liveCountdownBeforeLesson,
+              activeColor: Theme.of(context).colorScheme.secondary,
+            ),
+            borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(4.0),
+                bottom: Radius.circular(4.0)),
+          )),
+          // Minutes before (shown when before-lesson is enabled)
+          if (settings.liveCountdownBeforeLesson)
+            _subSetting(_buildSliderCard(
+              icon: Icons.access_time_rounded,
+              label: 'countdown_before_minutes'.i18n,
+              valueText: 'min_before'.i18n.replaceFirst(
+                    '%s',
+                    '${(_tempCountdownMinutes?.toInt() ?? settings.liveCountdownBeforeMinutes)}',
+                  ),
+              value: _tempCountdownMinutes ??
+                  settings.liveCountdownBeforeMinutes.toDouble(),
+              min: 1,
+              max: 90,
+              divisions: 89,
+              onChanged: (v) =>
+                  setState(() => _tempCountdownMinutes = v),
+              onChangeEnd: (v) {
+                _haptic();
+                settings.update(liveCountdownBeforeMinutes: v.toInt());
+                setState(() => _tempCountdownMinutes = null);
+              },
+            )),
+          // During lesson toggle
+          _subSetting(PanelButton(
+            padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+            onPressed: () {
+              _haptic();
+              settings.update(
+                  liveCountdownDuringLesson:
+                      !settings.liveCountdownDuringLesson);
+              setState(() {});
+            },
+            title: Text('countdown_during_lesson'.i18n,
+                style: TextStyle(
+                    color: AppColors.of(context).text.withValues(
+                        alpha: settings.liveCountdownDuringLesson
+                            ? .95
+                            : .25))),
+            leading: Icon(Icons.menu_book_rounded,
+                size: 22.0,
+                color: AppColors.of(context).text.withValues(
+                    alpha: settings.liveCountdownDuringLesson
+                        ? .95
+                        : .25)),
+            trailing: Switch(
+              onChanged: (v) {
+                _haptic();
+                settings.update(liveCountdownDuringLesson: v);
+                setState(() {});
+              },
+              value: settings.liveCountdownDuringLesson,
+              activeColor: Theme.of(context).colorScheme.secondary,
+            ),
+            borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(4.0),
+                bottom: Radius.circular(4.0)),
+          )),
+          // During break toggle
+          _subSetting(PanelButton(
+            padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+            onPressed: () {
+              _haptic();
+              settings.update(
+                  liveCountdownDuringBreak:
+                      !settings.liveCountdownDuringBreak);
+              setState(() {});
+            },
+            title: Text('countdown_during_break'.i18n,
+                style: TextStyle(
+                    color: AppColors.of(context).text.withValues(
+                        alpha: settings.liveCountdownDuringBreak
+                            ? .95
+                            : .25))),
+            leading: Icon(Icons.free_breakfast_outlined,
+                size: 22.0,
+                color: AppColors.of(context).text.withValues(
+                    alpha:
+                        settings.liveCountdownDuringBreak ? .95 : .25)),
+            trailing: Switch(
+              onChanged: (v) {
+                _haptic();
+                settings.update(liveCountdownDuringBreak: v);
+                setState(() {});
+              },
+              value: settings.liveCountdownDuringBreak,
+              activeColor: Theme.of(context).colorScheme.secondary,
+            ),
+            borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(4.0),
+                bottom: Radius.circular(12.0)),
+          )),
+        ],
+      ];
 
   Widget _subSetting(Widget child) {
     return Container(
@@ -1284,9 +1700,17 @@ class SettingsScreenState extends State<SettingsScreen>
                 padding: const EdgeInsets.only(left: 14.0, right: 6.0),
                 onPressed: () {
                   _haptic();
-                  settings.update(
-                      notificationsEnabled: !settings.notificationsEnabled);
-                  setState(() {});
+                  _showSubSettings(
+                    title: 'push_notifications'.i18n,
+                    icon: Icons.notifications_rounded,
+                    builder: (setState) => [
+                      SplittedPanel(
+                        padding: EdgeInsets.zero,
+                        cardPadding: const EdgeInsets.all(4.0),
+                        children: _notificationCategoryItems(setState),
+                      ),
+                    ],
+                  );
                 },
                 onLongPress: () => _checkFirebaseStatus(context),
                 title: Text(
@@ -1304,6 +1728,7 @@ class SettingsScreenState extends State<SettingsScreen>
                   color: AppColors.of(context).text.withValues(
                       alpha: settings.notificationsEnabled ? .95 : .25),
                 ),
+                trailingDivider: true,
                 trailing: Switch(
                   onChanged: (v) {
                     _haptic();
@@ -1313,166 +1738,11 @@ class SettingsScreenState extends State<SettingsScreen>
                   value: settings.notificationsEnabled,
                   activeColor: Theme.of(context).colorScheme.secondary,
                 ),
-                borderRadius: BorderRadius.vertical(
-                  top: const Radius.circular(12.0),
-                  bottom: Radius.circular(
-                      settings.notificationsEnabled ? 4.0 : 12.0),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12.0),
+                  bottom: Radius.circular(12.0),
                 ),
               ),
-              if (settings.notificationsEnabled) ...[
-                // Grades
-                _subSetting(PanelButton(
-                  padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                  onPressed: () {
-                    _haptic();
-                    settings.update(
-                        notificationsGradesEnabled:
-                            !settings.notificationsGradesEnabled);
-                    setState(() {});
-                  },
-                  title: Text(
-                    'notification_grades'.i18n,
-                    style: TextStyle(
-                        color: AppColors.of(context).text.withValues(
-                            alpha: settings.notificationsGradesEnabled
-                                ? .95
-                                : .25)),
-                  ),
-                  leading: Icon(
-                    Icons.bookmark_rounded,
-                    size: 22.0,
-                    color: AppColors.of(context).text.withValues(
-                        alpha:
-                            settings.notificationsGradesEnabled ? .95 : .25),
-                  ),
-                  trailing: Switch(
-                    onChanged: (v) {
-                      _haptic();
-                      settings.update(notificationsGradesEnabled: v);
-                      setState(() {});
-                    },
-                    value: settings.notificationsGradesEnabled,
-                    activeColor: Theme.of(context).colorScheme.secondary,
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4.0),
-                      bottom: Radius.circular(4.0)),
-                )),
-                // Absences
-                _subSetting(PanelButton(
-                  padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                  onPressed: () {
-                    _haptic();
-                    settings.update(
-                        notificationsAbsencesEnabled:
-                            !settings.notificationsAbsencesEnabled);
-                    setState(() {});
-                  },
-                  title: Text(
-                    'notification_absences'.i18n,
-                    style: TextStyle(
-                        color: AppColors.of(context).text.withValues(
-                            alpha: settings.notificationsAbsencesEnabled
-                                ? .95
-                                : .25)),
-                  ),
-                  leading: Icon(
-                    Icons.access_time_rounded,
-                    size: 22.0,
-                    color: AppColors.of(context).text.withValues(
-                        alpha:
-                            settings.notificationsAbsencesEnabled ? .95 : .25),
-                  ),
-                  trailing: Switch(
-                    onChanged: (v) {
-                      _haptic();
-                      settings.update(notificationsAbsencesEnabled: v);
-                      setState(() {});
-                    },
-                    value: settings.notificationsAbsencesEnabled,
-                    activeColor: Theme.of(context).colorScheme.secondary,
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4.0),
-                      bottom: Radius.circular(4.0)),
-                )),
-                // Messages
-                _subSetting(PanelButton(
-                  padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                  onPressed: () {
-                    _haptic();
-                    settings.update(
-                        notificationsMessagesEnabled:
-                            !settings.notificationsMessagesEnabled);
-                    setState(() {});
-                  },
-                  title: Text(
-                    'notification_messages'.i18n,
-                    style: TextStyle(
-                        color: AppColors.of(context).text.withValues(
-                            alpha: settings.notificationsMessagesEnabled
-                                ? .95
-                                : .25)),
-                  ),
-                  leading: Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 22.0,
-                    color: AppColors.of(context).text.withValues(
-                        alpha:
-                            settings.notificationsMessagesEnabled ? .95 : .25),
-                  ),
-                  trailing: Switch(
-                    onChanged: (v) {
-                      _haptic();
-                      settings.update(notificationsMessagesEnabled: v);
-                      setState(() {});
-                    },
-                    value: settings.notificationsMessagesEnabled,
-                    activeColor: Theme.of(context).colorScheme.secondary,
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4.0),
-                      bottom: Radius.circular(4.0)),
-                )),
-                // Lessons
-                _subSetting(PanelButton(
-                  padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                  onPressed: () {
-                    _haptic();
-                    settings.update(
-                        notificationsLessonsEnabled:
-                            !settings.notificationsLessonsEnabled);
-                    setState(() {});
-                  },
-                  title: Text(
-                    'notification_lessons'.i18n,
-                    style: TextStyle(
-                        color: AppColors.of(context).text.withValues(
-                            alpha: settings.notificationsLessonsEnabled
-                                ? .95
-                                : .25)),
-                  ),
-                  leading: Icon(
-                    Icons.school_rounded,
-                    size: 22.0,
-                    color: AppColors.of(context).text.withValues(
-                        alpha:
-                            settings.notificationsLessonsEnabled ? .95 : .25),
-                  ),
-                  trailing: Switch(
-                    onChanged: (v) {
-                      _haptic();
-                      settings.update(notificationsLessonsEnabled: v);
-                      setState(() {});
-                    },
-                    value: settings.notificationsLessonsEnabled,
-                    activeColor: Theme.of(context).colorScheme.secondary,
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4.0),
-                      bottom: Radius.circular(12.0)),
-                )),
-              ],
             ],
           ),
         ),
@@ -1502,10 +1772,24 @@ class SettingsScreenState extends State<SettingsScreen>
                 PanelButton(
                   padding: const EdgeInsets.only(left: 14.0, right: 6.0),
                   onPressed: () {
-                    final newVal = !settings.androidLiveActivityEnabled;
-                    settings.update(androidLiveActivityEnabled: newVal);
-                    if (!newVal) AndroidLiveActivityHelper.cancel();
-                    setState(() {});
+                    _haptic();
+                    _showSubSettings(
+                      title: 'android_live_activity'.i18n,
+                      icon: Icons.show_chart_rounded,
+                      builder: (setState) => [
+                        SplittedPanel(
+                          padding: EdgeInsets.zero,
+                          cardPadding: const EdgeInsets.all(4.0),
+                          children: [_androidNotificationTypeItem(setState)],
+                        ),
+                        const SizedBox(height: 12.0),
+                        SplittedPanel(
+                          padding: EdgeInsets.zero,
+                          cardPadding: const EdgeInsets.all(4.0),
+                          children: _countdownItems(setState),
+                        ),
+                      ],
+                    );
                   },
                   title: Text(
                     "android_live_activity".i18n,
@@ -1521,6 +1805,7 @@ class SettingsScreenState extends State<SettingsScreen>
                     color: AppColors.of(context).text.withValues(
                         alpha: settings.androidLiveActivityEnabled ? .95 : .25),
                   ),
+                  trailingDivider: true,
                   trailing: Switch(
                     onChanged: (v) {
                       _haptic();
@@ -1531,63 +1816,18 @@ class SettingsScreenState extends State<SettingsScreen>
                     value: settings.androidLiveActivityEnabled,
                     activeColor: Theme.of(context).colorScheme.secondary,
                   ),
-                  borderRadius: BorderRadius.vertical(
-                    top: const Radius.circular(12.0),
-                    bottom: Radius.circular(
-                        settings.androidLiveActivityEnabled ? 4.0 : 12.0),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12.0),
+                    bottom: Radius.circular(12.0),
                   ),
                 ),
-                if (settings.androidLiveActivityEnabled)
-                  _subSetting(PanelButton(
-                    leading: Icon(Icons.smartphone_rounded,
-                        size: 22.0,
-                        color:
-                            AppColors.of(context).text.withValues(alpha: .95)),
-                    title: Text('android_notification_type'.i18n,
-                        style: TextStyle(
-                            color: AppColors.of(context)
-                                .text
-                                .withValues(alpha: .95))),
-                    trailing: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: settings.androidLiveNotificationType,
-                        isDense: true,
-                        borderRadius: BorderRadius.circular(12.0),
-                        dropdownColor: Theme.of(context).colorScheme.surface,
-                        style: TextStyle(
-                          fontSize: 14.0,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.of(context).text,
-                        ),
-                        items: [
-                          DropdownMenuItem(
-                            value: 'native',
-                            child: Text('native_android'.i18n),
-                          ),
-                          const DropdownMenuItem(
-                            value: 'hyper_os',
-                            child: Text('HyperOS'),
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v == null) return;
-                          _haptic();
-                          settings.update(androidLiveNotificationType: v);
-                          setState(() {});
-                        },
-                      ),
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4.0),
-                        bottom: Radius.circular(12.0)),
-                  )),
               ],
             ),
           ),
         ),
 
-      // Countdown settings (only when Android live activity is enabled, or on iOS)
-      if (!Platform.isAndroid || settings.androidLiveActivityEnabled)
+      // Countdown settings (on Android they are in the live activity modal)
+      if (!Platform.isAndroid)
         _SettingsSection(
           category: 'notifications',
           searchTerms: [
@@ -1605,169 +1845,7 @@ class SettingsScreenState extends State<SettingsScreen>
               padding: const EdgeInsets.only(bottom: 14.0, left: 24.0, right: 24.0),
               cardPadding: const EdgeInsets.all(4.0),
               isSeparated: false,
-              children: [
-                // Main toggle
-                PanelButton(
-                  padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                  onPressed: () {
-                    _haptic();
-                    settings.update(
-                        liveCountdownEnabled: !settings.liveCountdownEnabled);
-                    setState(() {});
-                  },
-                  title: Text('countdown_enabled'.i18n,
-                      style: TextStyle(
-                          color: AppColors.of(context).text.withValues(
-                              alpha:
-                                  settings.liveCountdownEnabled ? .95 : .25))),
-                  leading: Icon(Icons.timer_outlined,
-                      size: 22.0,
-                      color: AppColors.of(context).text.withValues(
-                          alpha: settings.liveCountdownEnabled ? .95 : .25)),
-                  trailing: Switch(
-                    onChanged: (v) {
-                      _haptic();
-                      settings.update(liveCountdownEnabled: v);
-                      setState(() {});
-                    },
-                    value: settings.liveCountdownEnabled,
-                    activeColor: Theme.of(context).colorScheme.secondary,
-                  ),
-                  borderRadius: BorderRadius.vertical(
-                    top: const Radius.circular(12.0),
-                    bottom: Radius.circular(
-                        settings.liveCountdownEnabled ? 4.0 : 12.0),
-                  ),
-                ),
-                if (settings.liveCountdownEnabled) ...[
-                  // Before lesson toggle
-                  _subSetting(PanelButton(
-                    padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                    onPressed: () {
-                      _haptic();
-                      settings.update(
-                          liveCountdownBeforeLesson:
-                              !settings.liveCountdownBeforeLesson);
-                      setState(() {});
-                    },
-                    title: Text('countdown_before_lesson'.i18n,
-                        style: TextStyle(
-                            color: AppColors.of(context).text.withValues(
-                                alpha: settings.liveCountdownBeforeLesson
-                                    ? .95
-                                    : .25))),
-                    leading: Icon(Icons.schedule_rounded,
-                        size: 22.0,
-                        color: AppColors.of(context).text.withValues(
-                            alpha: settings.liveCountdownBeforeLesson
-                                ? .95
-                                : .25)),
-                    trailing: Switch(
-                      onChanged: (v) {
-                        _haptic();
-                        settings.update(liveCountdownBeforeLesson: v);
-                        setState(() {});
-                      },
-                      value: settings.liveCountdownBeforeLesson,
-                      activeColor: Theme.of(context).colorScheme.secondary,
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4.0),
-                        bottom: Radius.circular(4.0)),
-                  )),
-                  // Minutes before (shown when before-lesson is enabled)
-                  if (settings.liveCountdownBeforeLesson)
-                    _subSetting(_buildSliderCard(
-                      icon: Icons.access_time_rounded,
-                      label: 'countdown_before_minutes'.i18n,
-                      valueText: 'min_before'.i18n.replaceFirst(
-                            '%s',
-                            '${(_tempCountdownMinutes?.toInt() ?? settings.liveCountdownBeforeMinutes)}',
-                          ),
-                      value: _tempCountdownMinutes ??
-                          settings.liveCountdownBeforeMinutes.toDouble(),
-                      min: 1,
-                      max: 90,
-                      divisions: 89,
-                      onChanged: (v) =>
-                          setState(() => _tempCountdownMinutes = v),
-                      onChangeEnd: (v) {
-                        _haptic();
-                        settings.update(liveCountdownBeforeMinutes: v.toInt());
-                        setState(() => _tempCountdownMinutes = null);
-                      },
-                    )),
-                  // During lesson toggle
-                  _subSetting(PanelButton(
-                    padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                    onPressed: () {
-                      _haptic();
-                      settings.update(
-                          liveCountdownDuringLesson:
-                              !settings.liveCountdownDuringLesson);
-                      setState(() {});
-                    },
-                    title: Text('countdown_during_lesson'.i18n,
-                        style: TextStyle(
-                            color: AppColors.of(context).text.withValues(
-                                alpha: settings.liveCountdownDuringLesson
-                                    ? .95
-                                    : .25))),
-                    leading: Icon(Icons.menu_book_rounded,
-                        size: 22.0,
-                        color: AppColors.of(context).text.withValues(
-                            alpha: settings.liveCountdownDuringLesson
-                                ? .95
-                                : .25)),
-                    trailing: Switch(
-                      onChanged: (v) {
-                        _haptic();
-                        settings.update(liveCountdownDuringLesson: v);
-                        setState(() {});
-                      },
-                      value: settings.liveCountdownDuringLesson,
-                      activeColor: Theme.of(context).colorScheme.secondary,
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4.0),
-                        bottom: Radius.circular(4.0)),
-                  )),
-                  // During break toggle
-                  _subSetting(PanelButton(
-                    padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-                    onPressed: () {
-                      _haptic();
-                      settings.update(
-                          liveCountdownDuringBreak:
-                              !settings.liveCountdownDuringBreak);
-                      setState(() {});
-                    },
-                    title: Text('countdown_during_break'.i18n,
-                        style: TextStyle(
-                            color: AppColors.of(context).text.withValues(
-                                alpha: settings.liveCountdownDuringBreak
-                                    ? .95
-                                    : .25))),
-                    leading: Icon(Icons.free_breakfast_outlined,
-                        size: 22.0,
-                        color: AppColors.of(context).text.withValues(
-                            alpha:
-                                settings.liveCountdownDuringBreak ? .95 : .25)),
-                    trailing: Switch(
-                      onChanged: (v) {
-                        _haptic();
-                        settings.update(liveCountdownDuringBreak: v);
-                        setState(() {});
-                      },
-                      value: settings.liveCountdownDuringBreak,
-                      activeColor: Theme.of(context).colorScheme.secondary,
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4.0),
-                        bottom: Radius.circular(12.0)),
-                  )),
-                ],
-              ],
+              children: _countdownItems(setState),
             ),
           ),
         ),
@@ -2467,6 +2545,26 @@ class SettingsScreenState extends State<SettingsScreen>
       //     ],
       //     widget: _buildWearSection(context),
       //   ),
+
+      // Fingerprint lock
+      _SettingsSection(
+        category: 'other',
+        searchTerms: [
+          'ujjlenyomat',
+          'zárolás',
+          'biztonság',
+          'biztonsági mód',
+          'fingerprint',
+          'lock',
+          'security',
+          'biometric',
+          'face id',
+        ],
+        widget: const Padding(
+          padding: EdgeInsets.only(bottom: 14.0, left: 24.0, right: 24.0),
+          child: AppLockSettingsSection(),
+        ),
+      ),
 
       // Presentation mode
       _SettingsSection(

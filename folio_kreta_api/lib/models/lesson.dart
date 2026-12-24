@@ -26,6 +26,11 @@ class Lesson {
   bool online;
   bool isEmpty;
   bool isSeen;
+  // times as received from KRÉTA, before user overrides
+  final DateTime originalStart;
+  final DateTime originalEnd;
+  // id of the applied LessonTimeOverride, if any
+  String? timeOverrideId;
 
   Lesson({
     this.status,
@@ -51,7 +56,8 @@ class Lesson {
     this.isEmpty = false,
     this.json,
     this.isSeen = false,
-  });
+  })  : originalStart = start,
+        originalEnd = end;
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -113,6 +119,24 @@ class Lesson {
     }
     return null;
   }
+
+  bool get isTimeModified => timeOverrideId != null;
+
+  /// Identifies the lesson's slot in a day: its index, or for lessons
+  /// without one (e.g. extra lessons) the subject and original start time.
+  String get slotKey {
+    if (int.tryParse(lessonIndex) != null) return lessonIndex;
+    return "${subject.id}@${originalStart.hour}:${originalStart.minute}";
+  }
+
+  /// Subject json usable for user created exams/homework of this lesson
+  Map get subjectJson =>
+      json?["Tantargy"] ??
+      {
+        "Uid": subject.id,
+        "Nev": subject.name,
+        "Kategoria": {"Uid": subject.category.id, "Nev": subject.category.name},
+      };
 
   bool get isChanged => status?.name == "Elmaradt" || substituteTeacher != null;
   bool get swapDesc => room.length > 8;

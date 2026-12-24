@@ -45,6 +45,11 @@ const settingsDB = DatabaseStruct("settings", {
   "notify_s_pin": String, "extras_s_pin": String,
   // more
   "show_breaks": int,
+  "app_lock_enabled": int,
+  "app_lock_timeout": int,
+  "app_lock_mode": int,
+  "app_lock_pages": String,
+  "app_lock_actions": String,
   "font_family": String,
   "title_only_font": int,
   "plus_session_id": String,
@@ -119,6 +124,10 @@ const userDataDB = DatabaseStruct("user_data", {
   "grade_rarities": String,
   "linked_accounts": String,
   "custom_lesson_desc": String,
+  "lesson_time_overrides": String,
+  // user created exams and homework // non kreta data
+  "custom_exams": String,
+  "custom_homework": String,
   "watch_data": String,
   // FCM push notification subscription
   "notification_registration_id": String,
@@ -151,6 +160,13 @@ Future<Database> initDB(DatabaseProvider database) async {
     await db.insert("settings",
         SettingsProvider.defaultSettings(database: database).toMap());
   }
+
+  bool offerAppLockSetup = false;
+  try {
+    final rows = await db.query('settings');
+    offerAppLockSetup =
+        rows.isNotEmpty && !rows.first.containsKey('app_lock_mode');
+  } catch (_) {}
 
   // Migrate Databases
   try {
@@ -203,6 +219,9 @@ Future<Database> initDB(DatabaseProvider database) async {
       "grade_rarities": "{}",
       "linked_accounts": "[]",
       "custom_lesson_desc": "{}",
+      "lesson_time_overrides": "[]",
+      "custom_exams": "[]",
+      "custom_homework": "[]",
       "watch_data": "{}",
       "notification_registration_id": "",
       "notification_fcm_token": "",
@@ -228,6 +247,26 @@ Future<Database> initDB(DatabaseProvider database) async {
     }
   } catch (e) {
     print("ERROR: live_activity_consent migration: $e");
+  }
+
+  // One-time migration: offer the fingerprint lock setup to existing users
+  // (whose settings didn't have the lock mode column yet)
+  if (offerAppLockSetup) {
+    try {
+      final rows =
+          await db.query('settings', columns: ['unseen_new_features']);
+      if (rows.isNotEmpty) {
+        final raw = rows.first['unseen_new_features'] as String? ?? '[]';
+        final list = (jsonDecode(raw) as List).cast<String>();
+        if (!list.contains('app_lock_setup')) {
+          list.add('app_lock_setup');
+          await db
+              .update('settings', {'unseen_new_features': jsonEncode(list)});
+        }
+      }
+    } catch (e) {
+      print("ERROR: app_lock_setup migration: $e");
+    }
   }
 
   return db;

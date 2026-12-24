@@ -20,6 +20,20 @@ enum UpdateChannel { stable, beta, dev }
 
 enum VibrationStrength { off, light, medium, strong }
 
+/// What the fingerprint lock protects: the whole app, selected pages, or
+/// only sensitive actions ("security mode").
+enum AppLockMode { app, pages, security }
+
+/// Sensitive actions protected in [AppLockMode.security].
+class AppLockAction {
+  static const personalData = "personal_data";
+  static const logout = "logout";
+  static const sendMessage = "send_message";
+  static const averages = "averages";
+
+  static const all = [personalData, averages, logout, sendMessage];
+}
+
 class SettingsProvider extends ChangeNotifier {
   final DatabaseProvider? _database;
 
@@ -96,6 +110,14 @@ class SettingsProvider extends ChangeNotifier {
   String _pinSetExtras;
   // more
   bool _showBreaks;
+  bool _appLockEnabled;
+  // seconds the app can stay in background before asking again
+  int _appLockTimeout;
+  AppLockMode _appLockMode;
+  // navigation page names locked in [AppLockMode.pages]
+  List<String> _appLockPages;
+  // [AppLockAction]s protected in [AppLockMode.security]
+  List<String> _appLockActions;
   String _fontFamily;
   bool _titleOnlyFont;
   String _plusSessionId;
@@ -187,6 +209,11 @@ class SettingsProvider extends ChangeNotifier {
     required String currentThemeDisplayName,
     required String currentThemeCreator,
     required bool showBreaks,
+    required bool appLockEnabled,
+    required int appLockTimeout,
+    required AppLockMode appLockMode,
+    required List<String> appLockPages,
+    required List<String> appLockActions,
     required String pinSetGeneral,
     required String pinSetPersonalize,
     required String pinSetNotify,
@@ -274,6 +301,11 @@ class SettingsProvider extends ChangeNotifier {
         _currentThemeDisplayName = currentThemeDisplayName,
         _currentThemeCreator = currentThemeCreator,
         _showBreaks = showBreaks,
+        _appLockEnabled = appLockEnabled,
+        _appLockTimeout = appLockTimeout,
+        _appLockMode = appLockMode,
+        _appLockPages = appLockPages,
+        _appLockActions = appLockActions,
         _pinSetGeneral = pinSetGeneral,
         _pinSetPersonalize = pinSetPersonalize,
         _pinSetNotify = pinSetNotify,
@@ -380,6 +412,15 @@ class SettingsProvider extends ChangeNotifier {
       currentThemeDisplayName: map['current_theme_display_name'],
       currentThemeCreator: map['current_theme_creator'],
       showBreaks: map['show_breaks'] == 1,
+      appLockEnabled: map['app_lock_enabled'] == 1,
+      appLockTimeout: map['app_lock_timeout'] ?? 0,
+      appLockMode: AppLockMode.values[(map['app_lock_mode'] ?? 2)
+          .clamp(0, AppLockMode.values.length - 1)],
+      appLockPages:
+          jsonDecode(map['app_lock_pages'] ?? '[]').cast<String>(),
+      appLockActions: jsonDecode(
+              map['app_lock_actions'] ?? '["${AppLockAction.personalData}"]')
+          .cast<String>(),
       pinSetGeneral: map['general_s_pin'],
       pinSetPersonalize: map['personalize_s_pin'],
       pinSetNotify: map['notify_s_pin'],
@@ -476,6 +517,11 @@ class SettingsProvider extends ChangeNotifier {
       "current_theme_display_name": _currentThemeDisplayName,
       "current_theme_creator": _currentThemeCreator,
       "show_breaks": _showBreaks ? 1 : 0,
+      "app_lock_enabled": _appLockEnabled ? 1 : 0,
+      "app_lock_timeout": _appLockTimeout,
+      "app_lock_mode": _appLockMode.index,
+      "app_lock_pages": jsonEncode(_appLockPages),
+      "app_lock_actions": jsonEncode(_appLockActions),
       "general_s_pin": _pinSetGeneral,
       "personalize_s_pin": _pinSetPersonalize,
       "notify_s_pin": _pinSetNotify,
@@ -574,6 +620,12 @@ class SettingsProvider extends ChangeNotifier {
       currentThemeDisplayName: 'Alapértelmezett',
       currentThemeCreator: 'Firka',
       showBreaks: false,
+      // by default only personal data asks for a fingerprint
+      appLockEnabled: true,
+      appLockTimeout: 0,
+      appLockMode: AppLockMode.security,
+      appLockPages: [],
+      appLockActions: [AppLockAction.personalData],
       pinSetGeneral: '',
       pinSetPersonalize: '',
       pinSetNotify: '',
@@ -590,7 +642,7 @@ class SettingsProvider extends ChangeNotifier {
       newColors: true,
       uwuMode: false,
       newPopups: false,
-      unseenNewFeatures: ['live_activity_consent'],
+      unseenNewFeatures: ['live_activity_consent', 'app_lock_setup'],
       liveActivityEnabled: false,
       liveActivityConsentAccepted: false,
       cloudSyncEnabled: false,
@@ -665,6 +717,11 @@ class SettingsProvider extends ChangeNotifier {
   String get currentThemeDisplayName => _currentThemeDisplayName;
   String get currentThemeCreator => _currentThemeCreator;
   bool get showBreaks => _showBreaks;
+  bool get appLockEnabled => _appLockEnabled;
+  int get appLockTimeout => _appLockTimeout;
+  AppLockMode get appLockMode => _appLockMode;
+  List<String> get appLockPages => _appLockPages;
+  List<String> get appLockActions => _appLockActions;
   String get fontFamily => _fontFamily;
   bool get titleOnlyFont => _titleOnlyFont;
   String get plusSessionId => _plusSessionId;
@@ -760,6 +817,11 @@ class SettingsProvider extends ChangeNotifier {
     String? currentThemeDisplayName,
     String? currentThemeCreator,
     bool? showBreaks,
+    bool? appLockEnabled,
+    int? appLockTimeout,
+    AppLockMode? appLockMode,
+    List<String>? appLockPages,
+    List<String>? appLockActions,
     String? fontFamily,
     bool? titleOnlyFont,
     String? plusSessionId,
@@ -944,6 +1006,17 @@ class SettingsProvider extends ChangeNotifier {
     if (showBreaks != null && showBreaks != _showBreaks) {
       _showBreaks = showBreaks;
     }
+    if (appLockEnabled != null && appLockEnabled != _appLockEnabled) {
+      _appLockEnabled = appLockEnabled;
+    }
+    if (appLockTimeout != null && appLockTimeout != _appLockTimeout) {
+      _appLockTimeout = appLockTimeout;
+    }
+    if (appLockMode != null && appLockMode != _appLockMode) {
+      _appLockMode = appLockMode;
+    }
+    if (appLockPages != null) _appLockPages = appLockPages;
+    if (appLockActions != null) _appLockActions = appLockActions;
     if (fontFamily != null && fontFamily != _fontFamily) {
       _fontFamily = fontFamily;
     }

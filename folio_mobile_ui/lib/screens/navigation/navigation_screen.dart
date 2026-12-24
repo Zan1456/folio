@@ -2,6 +2,7 @@
 
 import 'package:flutter_svg/svg.dart';
 import 'package:folio/api/providers/update_provider.dart';
+import 'package:folio/helpers/home_widget_helper.dart';
 import 'package:folio/helpers/quick_actions.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio/theme/observer.dart';
@@ -10,6 +11,8 @@ import 'package:folio/utils/service_locator.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/providers/grade_provider.dart';
+import 'package:folio_mobile_ui/screens/settings/app_lock_settings.dart'
+    show AppLockSetupSheet;
 import 'package:folio_mobile_ui/common/profile_image/profile_image.dart';
 import 'package:folio_mobile_ui/common/system_chrome.dart';
 import 'package:folio_mobile_ui/screens/navigation/more_menu.dart';
@@ -150,11 +153,24 @@ class NavigationScreenState extends State<NavigationScreen>
     syncAll(context);
     setupQuickActions();
 
+    // Pages requested by tapping a home screen widget
+    HomeWidgetHelper.listenForPageRequests((page) {
+      if (!mounted) return;
+      setPage(page);
+      _navigatorState.currentState?.pushReplacementNamed(page);
+    });
+
     // Show live activity consent dialog on iOS
     if (Platform.isIOS &&
         settings.unseenNewFeatures.contains('live_activity_consent')) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         LiveActivityConsentDialog.show(context);
+      });
+    } else if (settings.unseenNewFeatures
+        .contains(AppLockSetupSheet.feature)) {
+      // fingerprint lock setup step
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppLockSetupSheet.show(context);
       });
     }
   }

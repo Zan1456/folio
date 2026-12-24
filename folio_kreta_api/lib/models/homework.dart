@@ -1,5 +1,6 @@
 import 'package:folio_kreta_api/client/api.dart';
 
+import 'lesson.dart';
 import 'subject.dart';
 import 'teacher.dart';
 
@@ -31,6 +32,36 @@ class Homework {
     required this.id,
     this.json,
   });
+
+  /// Homework added by the user, due at [lesson], stored only on the device
+  factory Homework.custom({
+    required String id,
+    required Lesson lesson,
+    required String content,
+  }) =>
+      Homework.fromJson({
+        "Uid": id,
+        "RogzitesIdopontja": DateTime.now().toUtc().toIso8601String(),
+        "FeladasDatuma": DateTime.now().toUtc().toIso8601String(),
+        "HataridoDatuma": lesson.date.toUtc().toIso8601String(),
+        "IsTanarRogzitette": false,
+        "RogzitoTanarNeve": "",
+        "Szoveg": content,
+        "Tantargy": lesson.subjectJson,
+        "folio_custom": true,
+        "folio_lesson": lesson.slotKey,
+      });
+
+  bool get isCustom => json?["folio_custom"] == true;
+
+  /// Whether this user created homework is due at [lesson]
+  bool isForLesson(Lesson lesson) =>
+      isCustom &&
+      json?["folio_lesson"] == lesson.slotKey &&
+      subject.id == lesson.subject.id &&
+      deadline.year == lesson.date.year &&
+      deadline.month == lesson.date.month &&
+      deadline.day == lesson.date.day;
 
   factory Homework.fromJson(Map json) {
     return Homework(

@@ -15,6 +15,8 @@ import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.da
 import 'package:folio_mobile_ui/common/round_border_icon.dart';
 import 'package:folio_mobile_ui/common/widgets/homework/homework_attachment_tile.dart';
 import 'package:folio_mobile_ui/common/widgets/homework/homework_tile.dart';
+import 'package:folio_mobile_ui/common/widgets/lesson/lesson_assignment_editor.dart';
+import 'package:folio_kreta_api/providers/homework_provider.dart';
 
 class HomeworkViewable extends StatelessWidget {
   const HomeworkViewable(this.homework, {super.key});
@@ -355,6 +357,12 @@ class HomeworkPopup extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (homework.isCustom)
+                    CustomAssignmentDeleteButton(
+                      onDelete: () => Provider.of<HomeworkProvider>(context,
+                              listen: false)
+                          .removeCustom(homework.id),
+                    ),
                 ],
               ),
             ),

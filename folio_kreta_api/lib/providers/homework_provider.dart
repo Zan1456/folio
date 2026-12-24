@@ -5,6 +5,7 @@ import 'package:folio_kreta_api/client/api.dart';
 import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/demo/demo_data.dart';
 import 'package:folio_kreta_api/models/homework.dart';
+import 'package:folio_kreta_api/models/lesson.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -17,8 +18,11 @@ class HomeworkProvider with ChangeNotifier {
 
   // Public
   late List<Homework> _homework;
+  // created by the user, stored only on the device
+  List<Homework> _customHomework = [];
   late BuildContext _context;
-  List<Homework> get homework => _homework;
+  List<Homework> get homework => [..._homework, ..._customHomework];
+  List<Homework> get customHomework => _customHomework;
 
   HomeworkProvider({
     List<Homework> initialHomework = const [],
@@ -31,7 +35,42 @@ class HomeworkProvider with ChangeNotifier {
     _database = database;
     _user = user;
 
-    if (_homework.isEmpty) restore();
+    if (_homework.isEmpty) {
+      restore();
+    } else {
+      restoreCustom();
+    }
+  }
+
+  Future<void> restoreCustom() async {
+    final userId = _user.id;
+    if (userId == null) return;
+
+    _customHomework =
+        await _database.userQuery.getCustomHomework(userId: userId);
+    notifyListeners();
+  }
+
+  List<Homework> customForLesson(Lesson lesson) =>
+      _customHomework.where((h) => h.isForLesson(lesson)).toList();
+
+  Future<void> addCustom(Homework homework) async {
+    _customHomework.add(homework);
+    await _storeCustom();
+  }
+
+  Future<void> removeCustom(String id) async {
+    _customHomework.removeWhere((h) => h.id == id);
+    await _storeCustom();
+  }
+
+  Future<void> _storeCustom() async {
+    final userId = _user.id;
+    if (userId == null) return;
+
+    await _database.userStore
+        .storeCustomHomework(_customHomework, userId: userId);
+    await convertBySettings();
   }
 
   Future<void> restore() async {
@@ -44,6 +83,8 @@ class HomeworkProvider with ChangeNotifier {
               .userQuery
               .getHomework(userId: userId);
       _homework = dbHomework;
+      _customHomework =
+          await _database.userQuery.getCustomHomework(userId: userId);
       await convertBySettings();
     }
   }
@@ -58,7 +99,7 @@ class HomeworkProvider with ChangeNotifier {
             ? await _database.userQuery.renamedTeachers(userId: _user.id!)
             : {};
 
-    for (Homework homework in _homework) {
+    for (Homework homework in this.homework) {
       homework.subject.renamedTo = renamedSubjects.isNotEmpty
           ? renamedSubjects[homework.subject.id]
           : null;

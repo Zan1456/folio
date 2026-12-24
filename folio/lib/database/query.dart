@@ -14,6 +14,7 @@ import 'package:folio/models/settings.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio_kreta_api/models/grade.dart';
 import 'package:folio_kreta_api/models/lesson.dart';
+import 'package:folio_kreta_api/models/lesson_time_override.dart';
 import 'package:folio_kreta_api/models/exam.dart';
 import 'package:folio_kreta_api/models/homework.dart';
 import 'package:folio_kreta_api/models/message.dart';
@@ -388,6 +389,41 @@ class UserDatabaseQuery {
     if (descJson == null) return {};
     return (jsonDecode(descJson) as Map)
         .map((key, value) => MapEntry(key.toString(), value.toString()));
+  }
+
+  Future<List<LessonTimeOverride>> getLessonTimeOverrides(
+      {required String userId}) async {
+    List<Map> userData =
+        await db.query("user_data", where: "id = ?", whereArgs: [userId]);
+    if (userData.isEmpty) return [];
+    String? overridesJson =
+        userData.elementAt(0)["lesson_time_overrides"] as String?;
+    if (overridesJson == null) return [];
+    return (jsonDecode(overridesJson) as List)
+        .map((e) => LessonTimeOverride.fromJson(e))
+        .toList();
+  }
+
+  Future<List<Exam>> getCustomExams({required String userId}) async {
+    List<Map> userData =
+        await db.query("user_data", where: "id = ?", whereArgs: [userId]);
+    if (userData.isEmpty) return [];
+    String? examsJson = userData.elementAt(0)["custom_exams"] as String?;
+    if (examsJson == null) return [];
+    return (jsonDecode(examsJson) as List)
+        .map((e) => Exam.fromJson(e))
+        .toList();
+  }
+
+  Future<List<Homework>> getCustomHomework({required String userId}) async {
+    List<Map> userData =
+        await db.query("user_data", where: "id = ?", whereArgs: [userId]);
+    if (userData.isEmpty) return [];
+    String? homeworkJson = userData.elementAt(0)["custom_homework"] as String?;
+    if (homeworkJson == null) return [];
+    return (jsonDecode(homeworkJson) as List)
+        .map((e) => Homework.fromJson(e))
+        .toList();
   }
 
   /// Returns (registrationId, fcmToken). Both empty strings if not registered.

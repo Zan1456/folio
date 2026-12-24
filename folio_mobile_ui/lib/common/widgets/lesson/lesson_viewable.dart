@@ -13,6 +13,9 @@ import 'package:folio_kreta_api/models/lesson.dart';
 import 'package:folio_kreta_api/providers/exam_provider.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:folio_mobile_ui/common/round_border_icon.dart';
+import 'package:folio_mobile_ui/common/widgets/lesson/lesson_time_editor.dart';
+import 'package:folio_mobile_ui/common/widgets/lesson/lesson_assignment_editor.dart'
+    show LessonAssignmentEditor, LessonAssignmentType;
 import 'package:folio/ui/widgets/lesson/lesson_tile.dart';
 import 'package:flutter/material.dart';
 import 'lesson_view.i18n.dart';
@@ -259,6 +262,17 @@ class TimetableLessonPopup extends StatelessWidget {
                       children: [
                         Row(
                           children: [
+                            if (lesson.isTimeModified)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4.0),
+                                child: Icon(
+                                  Icons.edit_calendar_rounded,
+                                  size: 16.0,
+                                  color: AppColors.of(context)
+                                      .text
+                                      .withValues(alpha: 0.85),
+                                ),
+                              ),
                             Text(
                               '${DateFormat('H:mm').format(lesson.start)} - ${DateFormat('H:mm').format(lesson.end)}',
                               style: TextStyle(
@@ -513,7 +527,75 @@ class TimetableLessonPopup extends StatelessWidget {
               ),
             ),
           ),
+          Positioned(
+            top: 12.0,
+            right: 12.0,
+            child: _LessonEditMenu(
+              onSelected: (action) {
+                Navigator.of(context).pop();
+                switch (action) {
+                  case _LessonEditAction.time:
+                    LessonTimeEditor.showLesson(outsideContext, lesson);
+                  case _LessonEditAction.exam:
+                    LessonAssignmentEditor.show(outsideContext,
+                        lesson: lesson, type: LessonAssignmentType.exam);
+                  case _LessonEditAction.homework:
+                    LessonAssignmentEditor.show(outsideContext,
+                        lesson: lesson, type: LessonAssignmentType.homework);
+                }
+              },
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+enum _LessonEditAction { time, exam, homework }
+
+/// Single edit button of the lesson popup, collecting every lesson action.
+class _LessonEditMenu extends StatelessWidget {
+  const _LessonEditMenu({required this.onSelected});
+
+  final void Function(_LessonEditAction) onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    PopupMenuItem<_LessonEditAction> item(
+            _LessonEditAction value, IconData icon, String label) =>
+        PopupMenuItem(
+          value: value,
+          child: Row(
+            children: [
+              Icon(icon, size: 20.0, color: scheme.secondary),
+              const SizedBox(width: 12.0),
+              Text(label),
+            ],
+          ),
+        );
+
+    return PopupMenuButton<_LessonEditAction>(
+      onSelected: onSelected,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+      itemBuilder: (context) => [
+        item(_LessonEditAction.time, Icons.edit_calendar_rounded,
+            'edit_time'.i18n),
+        item(_LessonEditAction.exam, Icons.assignment_rounded,
+            'add_exam'.i18n),
+        item(_LessonEditAction.homework, Icons.home_work_rounded,
+            'add_homework'.i18n),
+      ],
+      child: Container(
+        padding: const EdgeInsets.all(10.0),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(Icons.edit_rounded, size: 20.0, color: scheme.secondary),
       ),
     );
   }

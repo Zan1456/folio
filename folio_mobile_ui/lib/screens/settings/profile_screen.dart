@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/ui/app_lock.dart';
 import 'package:folio/models/user.dart';
 import 'package:folio/theme/colors/colors.dart';
 import 'package:folio_kreta_api/client/api.dart';
@@ -243,6 +244,10 @@ class ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Future<bool> _guardLogout() => AppLockController.instance.guard(
+      Provider.of<SettingsProvider>(context, listen: false),
+      AppLockAction.logout);
+
   void _showAccountRemoveSheet(User account) {
     final colorScheme = Theme.of(context).colorScheme;
     showBottomSheetMenu(context, items: [
@@ -254,6 +259,7 @@ class ProfileScreenState extends State<ProfileScreen>
         ),
         onPressed: () async {
           Navigator.of(context).pop();
+          if (!await _guardLogout()) return;
           user.removeUser(account.id);
           await Provider.of<DatabaseProvider>(context, listen: false)
               .store
@@ -438,7 +444,10 @@ class ProfileScreenState extends State<ProfileScreen>
               children: [
                 _buildProfilTab(
                     context, colorScheme, firstName, displayName, username),
-                _buildAdataidTab(context, colorScheme, student),
+                AppLockActionGate(
+                  action: AppLockAction.personalData,
+                  child: _buildAdataidTab(context, colorScheme, student),
+                ),
                 _buildFiokokTab(
                     context, colorScheme, firstName, displayName, username),
               ],
@@ -1038,6 +1047,7 @@ class ProfileScreenState extends State<ProfileScreen>
                 onPressed: () async {
                   String? userId = user.id;
                   if (userId == null) return;
+                  if (!await _guardLogout()) return;
                   final isDemo = user.isDemo;
                   final hasOtherUsers = user.getUsers().length > 1;
                   if (!hasOtherUsers) {

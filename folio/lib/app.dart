@@ -22,12 +22,14 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:folio/ui/app_lock.dart';
 import 'package:folio/api/client.dart';
 import 'package:folio/api/providers/live_card_provider.dart';
 import 'package:folio/api/providers/news_provider.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/api/providers/self_note_provider.dart';
 import 'package:folio/api/providers/status_provider.dart';
+import 'package:folio/helpers/home_widget_helper.dart';
 import 'package:folio/helpers/notification_helper.dart';
 import 'package:folio/models/config.dart';
 import 'package:folio/providers/third_party_provider.dart';
@@ -234,6 +236,15 @@ class _AppState extends State<App> {
               corePalette = seedColor != null
                   ? CorePalette.of(seedColor.value)
                   : systemPalette;
+              final lightTheme =
+                  AppTheme.lightTheme(context, palette: corePalette);
+              final darkTheme =
+                  AppTheme.darkTheme(context, palette: corePalette);
+              HomeWidgetHelper.updateTheme(
+                light: lightTheme,
+                dark: darkTheme,
+                mode: settings.theme,
+              );
               return MaterialApp(
                 builder: (context, child) {
                   // Limit font size scaling to 1.0
@@ -246,20 +257,22 @@ class _AppState extends State<App> {
                     child: MediaQuery(
                       data: MediaQuery.of(context)
                           .copyWith(textScaleFactor: textScaleFactor),
-                      child: child ??
-                          const Scaffold(
-                            backgroundColor: Colors.red,
-                            body: Center(
-                                child: Text("Route error - child is null",
-                                    style: TextStyle(color: Colors.white))),
-                          ),
+                      child: AppLock(
+                        child: child ??
+                            const Scaffold(
+                              backgroundColor: Colors.red,
+                              body: Center(
+                                  child: Text("Route error - child is null",
+                                      style: TextStyle(color: Colors.white))),
+                            ),
+                      ),
                     ),
                   );
                 },
                 title: "Folio",
                 debugShowCheckedModeBanner: false,
-                theme: AppTheme.lightTheme(context, palette: corePalette),
-                darkTheme: AppTheme.darkTheme(context, palette: corePalette),
+                theme: lightTheme,
+                darkTheme: darkTheme,
                 themeMode: themeMode.themeMode,
                 localizationsDelegates: const [
                   GlobalMaterialLocalizations.delegate,

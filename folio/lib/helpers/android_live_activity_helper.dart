@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:folio/api/providers/live_card_provider.dart';
+import 'package:folio/helpers/home_widget.i18n.dart';
 
 class AndroidLiveActivityHelper {
   static const _channel = MethodChannel('app.zan1456.folio/android_live_activity');
@@ -85,6 +86,31 @@ class AndroidLiveActivityHelper {
           'title': title,
           'body': body,
           'subText': subText,
+          // Extra fields for the rich, live card styled layout
+          'state': state.name,
+          'subject': state == LiveCardState.duringLesson
+              ? (data['title'] ?? '')
+              : state == LiveCardState.duringBreak
+                  ? 'widget_break'.i18n
+                  : (data['nextSubject'] ?? ''),
+          'index': (data['index'] ?? '').trim(),
+          'room': state == LiveCardState.duringLesson
+              ? (data['subtitle'] ?? '').replaceFirst('Terem: ', '')
+              : state == LiveCardState.duringBreak
+                  ? ''
+                  : (data['nextRoom'] ?? ''),
+          'description': state == LiveCardState.duringLesson
+              ? (data['description'] ?? '')
+              : state == LiveCardState.duringBreak
+                  ? (data['description'] ?? '')
+                  : (data['title'] ?? ''),
+          'startMs': int.tryParse(data['startDate'] ?? '') ?? 0,
+          'endMs': int.tryParse(data['endDate'] ?? '') ?? 0,
+          'nextSubject': data['nextSubject'] ?? '',
+          'nextRoom': data['nextRoom'] ?? '',
+          'accent': data['color'] ?? '',
+          'nextLabel': 'widget_next'.i18n,
+          'lastLabel': 'widget_last_lesson'.i18n,
         });
       }
       _active = true;

@@ -1,3 +1,4 @@
+import 'package:folio/ui/app_lock.dart';
 import 'dart:math';
 
 import 'package:google_fonts/google_fonts.dart';
@@ -310,6 +311,13 @@ class MessagesPageState extends State<MessagesPage>
   }
 
   Future<void> showSendMessageSheet(BuildContext context) async {
+    if (!await AppLockController.instance.guard(
+        Provider.of<SettingsProvider>(context, listen: false),
+        AppLockAction.sendMessage)) {
+      return;
+    }
+    if (!context.mounted) return;
+
     await messageProvider.fetchAllRecipients();
 
     List<SendRecipient> rs = [];

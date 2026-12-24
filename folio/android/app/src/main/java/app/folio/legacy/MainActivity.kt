@@ -1,22 +1,27 @@
 package app.zan1456.folio
 
+import android.content.Intent
 import android.util.Log
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import app.zan1456.folio.live_activity.LiveLessonNotificationManager
 import app.zan1456.folio.wear.WearSyncManager
+import app.zan1456.folio.widget.WidgetStore
 
-class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener {
+class MainActivity : FlutterFragmentActivity(), MessageClient.OnMessageReceivedListener {
 
     private val LIVE_ACTIVITY_CHANNEL = "app.zan1456.folio/android_live_activity"
     private val WEAR_CHANNEL = "app.zan1456.folio/wear_sync"
+    private val HOME_WIDGET_CHANNEL = "app.zan1456.folio/home_widget"
     private val TAG = "FolioPhone.MainActivity"
 
     private var wearSync: WearSyncManager? = null
+    private var homeWidgetChannel: MethodChannel? = null
+    private var pendingWidgetPage: String? = null
 
     companion object {
         var wearChannel: MethodChannel? = null
@@ -34,7 +39,23 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
                         val title = call.argument<String>("title") ?: ""
                         val body = call.argument<String>("body") ?: ""
                         val subText = call.argument<String>("subText")
-                        manager.showOrUpdateNative(title, body, subText)
+                        val details = call.argument<String>("state")?.let { state ->
+                            LiveLessonNotificationManager.LiveDetails(
+                                state = state,
+                                subject = call.argument<String>("subject") ?: title,
+                                index = call.argument<String>("index") ?: "",
+                                room = call.argument<String>("room") ?: "",
+                                description = call.argument<String>("description") ?: "",
+                                startMs = call.argument<Number>("startMs")?.toLong() ?: 0L,
+                                endMs = call.argument<Number>("endMs")?.toLong() ?: 0L,
+                                nextSubject = call.argument<String>("nextSubject") ?: "",
+                                nextRoom = call.argument<String>("nextRoom") ?: "",
+                                accent = call.argument<String>("accent") ?: "",
+                                nextLabel = call.argument<String>("nextLabel") ?: "",
+                                lastLabel = call.argument<String>("lastLabel") ?: "",
+                            )
+                        }
+                        manager.showOrUpdateNative(title, body, subText, details)
                         result.success(null)
                     }
                     "showOrUpdateHyperOs" -> {
@@ -58,6 +79,31 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
                     else -> result.notImplemented()
                 }
             }
+
+        // ── Home screen widgets ───────────────────────────────────────────
+        pendingWidgetPage = takeWidgetPage(intent)
+        homeWidgetChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            HOME_WIDGET_CHANNEL
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "updateTimetable" -> {
+                        WidgetStore.saveData(applicationContext, call.argument<String>("data") ?: "")
+                        result.success(null)
+                    }
+                    "updateTheme" -> {
+                        WidgetStore.saveTheme(applicationContext, call.argument<String>("theme") ?: "")
+                        result.success(null)
+                    }
+                    "consumeLaunchPage" -> {
+                        result.success(pendingWidgetPage)
+                        pendingWidgetPage = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
 
         // ── Wear OS sync channel ──────────────────────────────────────────
         val wearMethodChannel = MethodChannel(
@@ -112,6 +158,21 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
         sync.checkConnection()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeWidgetPage(intent)?.let { page ->
+            homeWidgetChannel?.invokeMethod("openPage", page)
+        }
+    }
+
+    /** Page requested by a home screen widget tap; removed so it is only handled once. */
+    private fun takeWidgetPage(intent: Intent?): String? {
+        val page = intent?.getStringExtra(WidgetStore.EXTRA_OPEN_PAGE) ?: return null
+        intent.removeExtra(WidgetStore.EXTRA_OPEN_PAGE)
+        return page
+    }
+
     override fun onResume() {
         super.onResume()
         Log.d(TAG, "onResume: registering MessageClient listener")
@@ -152,6 +213,7 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
     override fun onDestroy() {
         wearChannel = null
         wearSync = null
+        homeWidgetChannel = null
         super.onDestroy()
     }
 }

@@ -12,6 +12,8 @@ import 'package:folio_kreta_api/models/exam.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:folio_mobile_ui/common/round_border_icon.dart';
 import 'package:folio_mobile_ui/common/widgets/exam/exam_tile.dart';
+import 'package:folio_mobile_ui/common/widgets/lesson/lesson_assignment_editor.dart';
+import 'package:folio_kreta_api/providers/exam_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'exam_view.i18n.dart';
@@ -369,6 +371,12 @@ class ExamPopup extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (exam.isCustom)
+                      CustomAssignmentDeleteButton(
+                        onDelete: () => Provider.of<ExamProvider>(context,
+                                listen: false)
+                            .removeCustom(exam.id),
+                      ),
                     SizedBox(
                         height: MediaQuery.of(context).padding.bottom + 8.0),
                   ],

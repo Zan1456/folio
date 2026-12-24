@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
+import 'package:folio/ui/app_lock.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -221,7 +222,9 @@ class GradeAverageWidget extends StatelessWidget {
       iconColor: Colors.amber,
       children: [
         Center(
-          child: Column(
+          child: AppLockBlur(
+              sigma: 7.0,
+              child: Column(
             children: [
               GradeValueWidget(fakeValue, size: 44, fill: true),
               const SizedBox(height: 6),
@@ -240,7 +243,7 @@ class GradeAverageWidget extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+          )),
         ),
       ],
     );
@@ -332,15 +335,18 @@ class SubjectAveragesWidget extends StatelessWidget {
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
-                        Text(
-                          sa.average.toStringAsFixed(2),
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w600),
+                        AppLockBlur(
+                          child: Text(
+                            sa.average.toStringAsFixed(2),
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 3),
-                    ClipRRect(
+                    AppLockBlur(
+                        child: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
                       child: LinearProgressIndicator(
                         value: (sa.average / 5).clamp(0.0, 1.0),
@@ -349,7 +355,7 @@ class SubjectAveragesWidget extends StatelessWidget {
                             .colorScheme
                             .surfaceContainerHigh,
                       ),
-                    ),
+                    )),
                   ],
                 ),
               );

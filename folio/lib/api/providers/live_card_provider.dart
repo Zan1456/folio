@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:folio/api/providers/liveactivity/platform_channel.dart';
 import 'package:folio/api/providers/liveactivity/server_sync_provider.dart';
 import 'package:folio/helpers/android_live_activity_helper.dart';
+import 'package:folio/helpers/home_widget_helper.dart';
 import 'package:folio/helpers/subject.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio/ui/flutter_colorpicker/utils.dart';
@@ -459,6 +460,9 @@ class LiveCardProvider extends ChangeNotifier {
     }
 
     LAData = toMap();
+
+    // Home screen widgets (no-op when nothing changed)
+    HomeWidgetHelper.updateTimetable(_timetable, _settings);
 
     // Only rebuild UI when something structurally changed.
     // Countdown/progress widgets have their own internal timers

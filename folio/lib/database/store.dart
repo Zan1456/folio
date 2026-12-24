@@ -12,6 +12,7 @@ import 'package:folio/models/settings.dart';
 import 'package:folio/models/user.dart';
 import 'package:folio_kreta_api/models/grade.dart';
 import 'package:folio_kreta_api/models/lesson.dart';
+import 'package:folio_kreta_api/models/lesson_time_override.dart';
 import 'package:folio_kreta_api/models/exam.dart';
 import 'package:folio_kreta_api/models/homework.dart';
 import 'package:folio_kreta_api/models/message.dart';
@@ -238,6 +239,27 @@ class UserDatabaseStore {
       {required String userId}) async {
     String descJson = jsonEncode(descs);
     await db.update("user_data", {"custom_lesson_desc": descJson},
+        where: "id = ?", whereArgs: [userId]);
+  }
+
+  Future<void> storeLessonTimeOverrides(List<LessonTimeOverride> overrides,
+      {required String userId}) async {
+    String overridesJson = jsonEncode(overrides.map((e) => e.toJson()).toList());
+    await db.update("user_data", {"lesson_time_overrides": overridesJson},
+        where: "id = ?", whereArgs: [userId]);
+  }
+
+  Future<void> storeCustomExams(List<Exam> exams,
+      {required String userId}) async {
+    String examsJson = jsonEncode(exams.map((e) => e.json).toList());
+    await db.update("user_data", {"custom_exams": examsJson},
+        where: "id = ?", whereArgs: [userId]);
+  }
+
+  Future<void> storeCustomHomework(List<Homework> homework,
+      {required String userId}) async {
+    String homeworkJson = jsonEncode(homework.map((e) => e.json).toList());
+    await db.update("user_data", {"custom_homework": homeworkJson},
         where: "id = ?", whereArgs: [userId]);
   }
 

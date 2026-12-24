@@ -1,3 +1,4 @@
+import 'package:folio/ui/app_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:i18n_extension/i18n_extension.dart';
 
@@ -45,7 +46,8 @@ class TrendDisplay<T extends num> extends StatelessWidget {
       return const SizedBox();
     }
 
-    return Padding(
+    return AppLockBlur(
+        child: Padding(
       padding: padding ?? const EdgeInsets.symmetric(horizontal: 8.0),
       child: Row(
         children: [
@@ -59,6 +61,6 @@ class TrendDisplay<T extends num> extends StatelessWidget {
           Text("$percentageText%", style: TextStyle(color: color)),
         ],
       ),
-    );
+    ));
   }
 }
