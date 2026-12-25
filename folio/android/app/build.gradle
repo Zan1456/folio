@@ -61,16 +61,6 @@ android {
     namespace = "app.zan1456.folio"
     ndkVersion = "28.2.13676358"
 
-    flavorDimensions "distribution"
-    productFlavors {
-        github {
-            dimension "distribution"
-        }
-        playstore {
-            dimension "distribution"
-        }
-    }
-
     // compileSdkVersion rootProject.ext.compileSdkVersion
     compileSdkVersion 36
 
