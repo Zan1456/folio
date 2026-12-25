@@ -23,7 +23,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:folio_mobile_ui/screens/settings/settings_screen.i18n.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 
 class MenuPersonalizeSettings extends StatelessWidget {
   const MenuPersonalizeSettings({
@@ -233,7 +233,7 @@ class PersonalizeSettingsScreenState extends State<PersonalizeSettingsScreen>
   //       },
   //       title: Text(
   //         f,
-  //         style: GoogleFonts.getFont(
+  //         style: appFont(
   //           f,
   //           color: AppColors.of(context).text.withValues(alpha: .95),
   //           fontStyle: settingsProvider.renamedSubjectsItalics
@@ -876,7 +876,7 @@ class PersonalizeSettingsScreenState extends State<PersonalizeSettingsScreen>
                           settingsProvider.fontFamily != ''
                               ? settingsProvider.fontFamily
                               : 'Montserrat',
-                          style: GoogleFonts.getFont(
+                          style: appFont(
                               settingsProvider.fontFamily != ''
                                   ? settingsProvider.fontFamily
                                   : 'Montserrat',

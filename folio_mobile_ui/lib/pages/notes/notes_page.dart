@@ -22,7 +22,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/cupertino.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/api/providers/self_note_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
@@ -341,7 +341,7 @@ if (selfNoteProvider.todos.isNotEmpty) {
                           child: Text(
                             "notes".i18n,
                             style: settings.fontFamily != '' && settings.titleOnlyFont
-                                ? GoogleFonts.getFont(
+                                ? appFont(
                                     settings.fontFamily,
                                     textStyle: TextStyle(
                                       color: Theme.of(context).colorScheme.onPrimaryContainer,

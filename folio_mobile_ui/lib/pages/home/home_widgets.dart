@@ -3,7 +3,7 @@
 import 'package:folio/ui/app_lock.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:i18n_extension/i18n_extension.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -152,7 +152,7 @@ class GreetingWidget extends StatelessWidget {
             greeting,
             overflow: TextOverflow.fade,
             style: settings.fontFamily.isNotEmpty && settings.titleOnlyFont
-                ? GoogleFonts.getFont(
+                ? appFont(
                     settings.fontFamily,
                     textStyle: TextStyle(
                       fontWeight: FontWeight.w800,

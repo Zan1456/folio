@@ -1,7 +1,7 @@
 // ignore_for_file: dead_code
 import 'dart:math';
 
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:folio/api/providers/live_card_provider.dart';
 import 'package:folio/ui/date_widget.dart';
 import 'package:folio/theme/colors/colors.dart';
@@ -230,7 +230,7 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                                 Provider.of<SettingsProvider>(
                                                         context)
                                                     .titleOnlyFont
-                                            ? GoogleFonts.getFont(
+                                            ? appFont(
                                                 Provider.of<SettingsProvider>(
                                                         context)
                                                     .fontFamily,

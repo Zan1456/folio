@@ -27,7 +27,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:i18n_extension/i18n_extension.dart';
 import 'package:provider/provider.dart';
 import 'package:folio_mobile_ui/common/screens.i18n.dart';
@@ -156,7 +156,7 @@ class SettingsHelper {
             children: [
               Text(
                 font,
-                style: GoogleFonts.getFont(font),
+                style: appFont(font),
               ),
               if (font == settings.fontFamily ||
                   font.replaceAll('Montserrat', '') == settings.fontFamily)

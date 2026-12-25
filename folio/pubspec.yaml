@@ -42,7 +42,6 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   device_info_plus: ^11.1.0
   package_info_plus: ^9.0.0
-  google_fonts: ^8.0.2
   get_it: ^9.2.1
   xml: ^6.5.0
   flutter_native_splash: ^2.4.4
@@ -66,6 +65,20 @@ flutter:
     - assets/other/dirtywords.xml
     - assets/svg/
     - assets/svg/cover_arts/
+
+  # Bundled variable fonts (one file each covers every weight via the wght
+  # axis). Replaces the google_fonts runtime download: no network at startup,
+  # works offline, no request to Google.
+  fonts:
+    - family: Montserrat
+      fonts:
+        - asset: fonts/Montserrat.ttf
+    - family: Figtree
+      fonts:
+        - asset: fonts/Figtree.ttf
+    - family: RobotoMono
+      fonts:
+        - asset: fonts/RobotoMono.ttf
 
 
 flutter_launcher_icons:

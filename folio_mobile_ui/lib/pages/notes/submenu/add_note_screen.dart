@@ -2,7 +2,7 @@
 
 import 'dart:math';
 
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/api/providers/self_note_provider.dart';
 import 'package:folio/api/providers/user_provider.dart';
@@ -81,7 +81,7 @@ class AddNoteScreenState extends State<AddNoteScreen> {
             children: [
               _FormatButton(
                 label: 'B',
-                style: GoogleFonts.robotoMono(
+                style: appFont('RobotoMono', 
                   textStyle: const TextStyle(
                     height: 1.0,
                     fontWeight: FontWeight.w900,
@@ -94,7 +94,7 @@ class AddNoteScreenState extends State<AddNoteScreen> {
               const SizedBox(width: 8.0),
               _FormatButton(
                 label: 'I',
-                style: GoogleFonts.robotoMono(
+                style: appFont('RobotoMono', 
                   textStyle: const TextStyle(
                     height: 1.0,
                     fontWeight: FontWeight.w500,

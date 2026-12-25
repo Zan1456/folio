@@ -1,7 +1,7 @@
 import 'package:folio/ui/app_lock.dart';
 import 'dart:math';
 
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio/ui/date_widget.dart';
@@ -105,7 +105,7 @@ class MessagesPageState extends State<MessagesPage>
                             "Messages".i18n,
                             style: settings.fontFamily != '' &&
                                     settings.titleOnlyFont
-                                ? GoogleFonts.getFont(
+                                ? appFont(
                                     settings.fontFamily,
                                     textStyle: TextStyle(
                                       color: Theme.of(context)

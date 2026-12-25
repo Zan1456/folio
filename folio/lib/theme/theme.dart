@@ -6,7 +6,6 @@ import 'package:folio/theme/observer.dart';
 import 'package:flutter/material.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // Dev note: All of these could be constant variables, but this is better for
@@ -34,9 +33,10 @@ class AppTheme {
   static Color? _paletteHighlightDark(CorePalette? palette) =>
       palette != null ? Color(palette.neutralVariant.get(20)) : null;
 
-  static Map<String, TextTheme?> googleFontsMap = {
-    "Montserrat": GoogleFonts.montserratTextTheme(),
-    "Figtree": GoogleFonts.figtreeTextTheme(),
+  // Bundled fonts applied to the Material 3 text theme (was google_fonts).
+  static final Map<String, TextTheme?> googleFontsMap = {
+    "Montserrat": Typography.englishLike2021.apply(fontFamily: "Montserrat"),
+    "Figtree": Typography.englishLike2021.apply(fontFamily: "Figtree"),
   };
 
   // Light Theme

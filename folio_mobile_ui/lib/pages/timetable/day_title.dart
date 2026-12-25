@@ -1,4 +1,4 @@
-import 'package:google_fonts/google_fonts.dart';
+import 'package:folio_mobile_ui/common/app_font.dart';
 import 'package:provider/provider.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio/theme/colors/colors.dart';
@@ -42,7 +42,7 @@ class _DayTitleState extends State<DayTitle> {
                                   '' &&
                               Provider.of<SettingsProvider>(context)
                                   .titleOnlyFont
-                          ? GoogleFonts.getFont(
+                          ? appFont(
                               Provider.of<SettingsProvider>(context).fontFamily,
                               textStyle: TextStyle(
                                   color: AppColors.of(context)

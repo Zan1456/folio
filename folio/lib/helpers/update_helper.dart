@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:folio/api/client.dart';
 import 'package:folio/helpers/storage_helper.dart';
 import 'package:folio/models/release.dart';
@@ -16,16 +17,61 @@ typedef UpdateCallback = Function(double progress, UpdateState state);
 // TODO: cleanup old apk files
 
 extension UpdateHelper on Release {
+  /// Picks the release asset that matches this device's CPU architecture.
+  ///
+  /// Releases ship one APK per ABI (`app-arm64-v8a-release.apk`,
+  /// `app-armeabi-v7a-release.apk`, …). [DeviceInfoPlugin.androidInfo] lists the
+  /// device's supported ABIs most-preferred first, so the first asset whose name
+  /// carries a supported ABI token is the right one to install. Falls back to a
+  /// universal APK (one with no ABI token), then to the first asset, so a
+  /// single-APK release still works.
+  Future<ReleaseDownload?> pickDownload() async {
+    if (downloads.isEmpty) return null;
+    if (downloads.length == 1) return downloads.first;
+
+    if (Platform.isAndroid) {
+      try {
+        final abis = (await DeviceInfoPlugin().androidInfo).supportedAbis;
+        for (final abi in abis) {
+          final token = abi.toLowerCase();
+          final match = downloads.where(
+              (d) => Uri.parse(d.url).path.toLowerCase().contains(token));
+          if (match.isNotEmpty) return match.first;
+        }
+      } catch (_) {
+        // fall through to the fallbacks below
+      }
+    }
+
+    // No ABI-specific asset matched: prefer a universal build, else first asset.
+    const abiTokens = ["arm64-v8a", "armeabi-v7a", "armeabi", "x86_64", "x86"];
+    final universal = downloads.where((d) {
+      final name = Uri.parse(d.url).path.toLowerCase();
+      return !abiTokens.any(name.contains);
+    });
+    if (universal.isNotEmpty) return universal.first;
+
+    return downloads.first;
+  }
+
   Future<void> install({UpdateCallback? updateCallback}) async {
     updateCallback!(-1, UpdateState.preparing);
 
+    final asset = await pickDownload();
+    if (asset == null) {
+      throw "no downloadable asset in release";
+    }
+
+    // Keep the ABI in the cached filename so a device never reuses an APK built
+    // for a different architecture.
+    final abi = _abiTag(asset.url);
     String downloads = await StorageHelper.downloadsPath();
-    File apk = File("$downloads/folio-v$version.apk");
+    File apk = File("$downloads/folio-v$version${abi.isEmpty ? "" : "-$abi"}.apk");
 
     if (!await apk.exists()) {
       updateCallback(-1, UpdateState.downloading);
 
-      var bytes = await download(updateCallback: updateCallback);
+      var bytes = await download(updateCallback: updateCallback, asset: asset);
       if (!await StorageHelper.write(apk.path, bytes)) {
         throw "failed to write apk: permission denied";
       }
@@ -49,8 +95,22 @@ extension UpdateHelper on Release {
     updateCallback(-1, UpdateState.none);
   }
 
-  Future<Uint8List> download({UpdateCallback? updateCallback}) async {
-    var response = await FilcAPI.downloadRelease(downloads.first);
+  String _abiTag(String url) {
+    const abiTokens = ["arm64-v8a", "armeabi-v7a", "armeabi", "x86_64", "x86"];
+    final name = Uri.parse(url).path.toLowerCase();
+    for (final t in abiTokens) {
+      if (name.contains(t)) return t;
+    }
+    return "";
+  }
+
+  Future<Uint8List> download(
+      {UpdateCallback? updateCallback, ReleaseDownload? asset}) async {
+    final target = asset ?? await pickDownload();
+    if (target == null) {
+      throw "no downloadable asset in release";
+    }
+    var response = await FilcAPI.downloadRelease(target);
 
     List<List<int>> chunks = [];
     int downloaded = 0;

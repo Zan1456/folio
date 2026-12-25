@@ -47,7 +47,6 @@ dependencies:
     path: ../packages/image_crop_plus
   uuid: ^4.5.1
   maps_launcher: ^3.0.0+1
-  google_fonts: ^8.0.2
   custom_sliding_segmented_control: ^1.8.5
   get_it: ^9.2.1
   xml: ^6.5.0
