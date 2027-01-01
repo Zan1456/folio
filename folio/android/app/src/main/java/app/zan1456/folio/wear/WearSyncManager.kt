@@ -97,6 +97,37 @@ class WearSyncManager(
         notifications?.let { sendNotifications(it) }
     }
 
+    // Szinkron küldés háttér-workerből, hogy az IPC befejeződjön Result.success() előtt
+    fun sendCachedDataBlocking() {
+        val timetable = prefs.getString("timetable", null)
+        val notifications = prefs.getString("notifications", null)
+        if (timetable == null && notifications == null) return
+
+        val nodes = com.google.android.gms.tasks.Tasks.await(
+            Wearable.getNodeClient(context).connectedNodes,
+            15,
+            java.util.concurrent.TimeUnit.SECONDS
+        )
+        for (node in nodes) {
+            timetable?.let {
+                com.google.android.gms.tasks.Tasks.await(
+                    Wearable.getMessageClient(context)
+                        .sendMessage(node.id, "/folio/timetable", it.toByteArray(Charsets.UTF_8)),
+                    15,
+                    java.util.concurrent.TimeUnit.SECONDS
+                )
+            }
+            notifications?.let {
+                com.google.android.gms.tasks.Tasks.await(
+                    Wearable.getMessageClient(context)
+                        .sendMessage(node.id, "/folio/notifications", it.toByteArray(Charsets.UTF_8)),
+                    15,
+                    java.util.concurrent.TimeUnit.SECONDS
+                )
+            }
+        }
+    }
+
     // ── Morning sync scheduling ──────────────────────────────────────────────
 
     fun scheduleMorningSync() {

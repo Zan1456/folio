@@ -145,10 +145,11 @@ import WebKit
             }
             if #available(iOS 11.0, *) {
                 WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
-                    let host = URL(string: urlString)?.host ?? ""
+                    let host = (URL(string: urlString)?.host ?? "").lowercased()
                     let filtered = cookies.filter { cookie in
-                        let d = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
-                        return host.hasSuffix(d) || d.hasSuffix(host)
+                        let d = (cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain).lowercased()
+                        guard !host.isEmpty && !d.isEmpty else { return false }
+                        return host == d || host.hasSuffix(".\(d)")
                     }
                     let cookieString = filtered.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
                     result(cookieString)

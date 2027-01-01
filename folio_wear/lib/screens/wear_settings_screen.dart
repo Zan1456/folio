@@ -65,7 +65,7 @@ class WearSettingsScreen extends StatelessWidget {
                         subtitle: data.lastSync != null
                             ? _relTime(data.lastSync!)
                             : 'Még nem szinkronizált',
-                        enabled: data.connected && !data.offlineMode,
+                        enabled: data.connected,
                         onTap: data.requestSync,
                       ),
                       const SizedBox(height: 12.0),
