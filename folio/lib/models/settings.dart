@@ -410,7 +410,10 @@ class SettingsProvider extends ChangeNotifier {
       renameSubjectsItalics: map["renamed_subjects_italics"] == 1,
       renameTeachersEnabled: map["renamed_teachers_enabled"] == 1,
       renameTeachersItalics: map["renamed_teachers_italics"] == 1,
-      liveActivityColor: Color(map["live_activity_color"]),
+      liveActivityColor: map["live_activity_color"] is int
+          ? Color(map["live_activity_color"])
+          : Color(int.tryParse('${map["live_activity_color"]}') ??
+              const Color(0xFF000000).value),
       welcomeMessage: map["welcome_message"],
       appIcon: map["app_icon"],
       currentThemeId: map['current_theme_id'],
@@ -1208,7 +1211,10 @@ class SettingsProvider extends ChangeNotifier {
       renamedTeachersItalics: map["renamed_teachers_italics"] == 1,
       liveActivityColor: map["live_activity_color"] is int
           ? Color(map["live_activity_color"])
-          : _liveActivityColor,
+          : (map["live_activity_color"] is String &&
+                  int.tryParse(map["live_activity_color"]) != null)
+              ? Color(int.parse(map["live_activity_color"]))
+              : _liveActivityColor,
       welcomeMessage: map["welcome_message"],
       appIcon: map["app_icon"],
       currentThemeId: map['current_theme_id'],

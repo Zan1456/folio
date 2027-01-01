@@ -35,7 +35,7 @@ const settingsDB = DatabaseStruct("settings", {
   "last_account_id": String, "renamed_subjects_enabled": int,
   "renamed_subjects_italics": int, "renamed_teachers_enabled": int,
   "renamed_teachers_italics": int,
-  "live_activity_color": String,
+  "live_activity_color": int,
   "welcome_message": String, "app_icon": String,
   // paints
   "current_theme_id": String, "current_theme_display_name": String,
