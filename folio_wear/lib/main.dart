@@ -53,10 +53,10 @@ class _WearRoot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Consumer<WearDataProvider>(builder: (context, data, _) {
+      if (!data.isPaired) return const PairingScreen();
       final hasData =
           data.lessons.isNotEmpty || data.notifications.isNotEmpty;
       if (!hasData && data.lastSync == null) return const ConnectingScreen();
-      if (!data.isPaired) return const PairingScreen();
       return const _WearMainScreen();
     });
   }
