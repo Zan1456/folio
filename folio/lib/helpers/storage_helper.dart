@@ -3,19 +3,34 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class StorageHelper {
+  static Future<bool> requestStoragePermission() async {
+    if (!Platform.isAndroid) return true;
+
+    final sdkInt = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+    final permission =
+        sdkInt >= 30 ? Permission.manageExternalStorage : Permission.storage;
+
+    if (await permission.request().isGranted) {
+      return true;
+    }
+
+    if (await permission.isPermanentlyDenied) {
+      openAppSettings();
+    }
+    return false;
+  }
+
   static Future<bool> write(String path, Uint8List data) async {
     try {
-      if (await Permission.manageExternalStorage.request().isGranted) {
+      if (await requestStoragePermission()) {
         await File(path).writeAsBytes(data);
         return true;
       } else {
-        if (await Permission.storage.isPermanentlyDenied) {
-          openAppSettings();
-        }
         return false;
       }
     } catch (error) {

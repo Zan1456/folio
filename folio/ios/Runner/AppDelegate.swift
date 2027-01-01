@@ -108,11 +108,13 @@ import WebKit
                 LiveActivityManager.create { success in
                     let deviceId = self.getOrCreateDeviceId()
                     let bundleId = Bundle.main.bundleIdentifier ?? ""
-                    result([
-                        "success": success,
-                        "deviceId": deviceId,
-                        "bundleId": bundleId,
-                    ])
+                    DispatchQueue.main.async {
+                        result([
+                            "success": success,
+                            "deviceId": deviceId,
+                            "bundleId": bundleId,
+                        ])
+                    }
                 }
             } else {
                 result(nil)

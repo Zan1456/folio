@@ -138,32 +138,33 @@ final class LiveActivityManager {
     }
 
     class func stop() {
-        if activityID != "" {
-            Task {
-                for activity in Activity<LiveActivitiesAppAttributes>.activities {
-                    let contentState = LiveActivitiesAppAttributes.ContentState(
-                        color: globalLessonData.color,
-                        icon: globalLessonData.icon,
-                        index: globalLessonData.index,
-                        title: globalLessonData.title,
-                        subtitle: globalLessonData.subtitle,
-                        description: globalLessonData.description,
-                        startDate: globalLessonData.startDate,
-                        endDate: globalLessonData.endDate,
-                        date: globalLessonData.date,
-                        nextSubject: globalLessonData.nextSubject,
-                        nextRoom: globalLessonData.nextRoom
-                    )
+        Task {
+            isCleaningUpOldActivities = true
+            defer { isCleaningUpOldActivities = false }
 
-                    await activity.end(
-                        ActivityContent(state: contentState, staleDate: Date.distantFuture),
-                        dismissalPolicy: .immediate
-                    )
-                }
-                activityID = nil
-                activityPushToken = nil
-                print("Live Activity sikeresen leállítva")
+            for activity in Activity<LiveActivitiesAppAttributes>.activities {
+                let contentState = LiveActivitiesAppAttributes.ContentState(
+                    color: globalLessonData.color,
+                    icon: globalLessonData.icon,
+                    index: globalLessonData.index,
+                    title: globalLessonData.title,
+                    subtitle: globalLessonData.subtitle,
+                    description: globalLessonData.description,
+                    startDate: globalLessonData.startDate,
+                    endDate: globalLessonData.endDate,
+                    date: globalLessonData.date,
+                    nextSubject: globalLessonData.nextSubject,
+                    nextRoom: globalLessonData.nextRoom
+                )
+
+                await activity.end(
+                    ActivityContent(state: contentState, staleDate: Date.distantFuture),
+                    dismissalPolicy: .immediate
+                )
             }
+            activityID = nil
+            activityPushToken = nil
+            print("Live Activity sikeresen leállítva")
         }
     }
 

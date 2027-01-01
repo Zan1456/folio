@@ -97,7 +97,7 @@ class AppLockController extends ChangeNotifier {
               const Duration(seconds: 2));
 
   void _onLifecycle(AppLifecycleState state, SettingsProvider settings) {
-    if (!settings.appLockEnabled || _inAuthFlow) return;
+    if (!settings.appLockEnabled || _authenticating) return;
 
     switch (state) {
       case AppLifecycleState.hidden:
@@ -106,6 +106,10 @@ class AppLockController extends ChangeNotifier {
         // lock right away so the app switcher preview doesn't show data
         if (settings.appLockTimeout == 0) _lock();
       case AppLifecycleState.resumed:
+        if (_inAuthFlow) {
+          _backgroundedAt = null;
+          break;
+        }
         final since = _backgroundedAt;
         _backgroundedAt = null;
         if (since != null &&
