@@ -45,6 +45,12 @@ class LessonViewableState extends State<LessonViewable> {
   late DatabaseProvider databaseProvider;
 
   @override
+  void dispose() {
+    _descTxt.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     user = Provider.of<UserProvider>(context, listen: false);
     databaseProvider = Provider.of<DatabaseProvider>(context, listen: false);

@@ -52,6 +52,12 @@ class _UserNicknameEditorState extends State<UserNicknameEditor> {
   }
 
   @override
+  void dispose() {
+    _userName.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text("change_username".i18n),

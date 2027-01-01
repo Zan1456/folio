@@ -33,6 +33,7 @@ class SegmentedCountdownState extends State<SegmentedCountdown> {
   @override
   Widget build(BuildContext context) {
     Duration diffDate = widget.date.difference(DateTime.now());
+    if (diffDate.isNegative) diffDate = Duration.zero;
 
     String diffHours = (diffDate.inHours % 24).toString();
     String diffMins = (diffDate.inMinutes % 60).toString();

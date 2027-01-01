@@ -45,6 +45,12 @@ class _FSTimetableState extends State<FSTimetable> {
   }
 
   @override
+  void dispose() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     settings = Provider.of<SettingsProvider>(context);
 
@@ -116,7 +122,11 @@ class _FSTimetableState extends State<FSTimetable> {
                 .where((l) => l.subject.id != "" || l.isEmpty)
                 .toList();
 
-            if (lessons.isEmpty) continue;
+            if (lessons.isEmpty) {
+              // üres nap esetén is foglaljuk el az oszlopot, ne csússzanak el a napok
+              columns.add(SizedBox(width: colw));
+              continue;
+            }
 
             if (index == 0 && dayIndex >= 0) {
               // if (index == 0 || dayIndex >=0) {

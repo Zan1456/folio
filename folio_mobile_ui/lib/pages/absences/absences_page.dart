@@ -492,10 +492,8 @@ class AbsencesPageState extends State<AbsencesPage>
             16.0, 12.0, 16.0, MediaQuery.of(context).padding.bottom + 8.0),
         physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics()),
-        itemCount: max(
-            listItems.length +
-                (activeData < AbsenceFilter.misses.index ? 1 : 0),
-            1),
+        itemCount: max(listItems.length, 1) +
+            (activeData < AbsenceFilter.misses.index ? 1 : 0),
         itemBuilder: (context, index) {
           // Stats card at the top for absences and delays tabs
           if (index == 0 && activeData < AbsenceFilter.misses.index) {

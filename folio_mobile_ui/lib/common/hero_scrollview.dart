@@ -36,27 +36,34 @@ class HeroScrollView extends StatefulWidget {
 
 class HeroScrollViewState extends State<HeroScrollView> {
   late ScrollController _scrollController;
+  late bool _ownsController;
 
   bool showBarTitle = false;
+
+  void _onScroll() {
+    if (!mounted) return;
+    if (_scrollController.offset > 42.0) {
+      if (showBarTitle == false) setState(() => showBarTitle = true);
+    } else {
+      if (showBarTitle == true) setState(() => showBarTitle = false);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _ownsController = widget.scrollController == null;
     _scrollController = widget.scrollController ?? ScrollController();
-
-    _scrollController.addListener(() {
-      if (_scrollController.offset > 42.0) {
-        if (showBarTitle == false) setState(() => showBarTitle = true);
-      } else {
-        if (showBarTitle == true) setState(() => showBarTitle = false);
-      }
-    });
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    if (_ownsController) {
+      _scrollController.dispose();
+    }
     super.dispose();
-    _scrollController.dispose();
   }
 
   @override
