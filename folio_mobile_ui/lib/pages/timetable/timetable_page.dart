@@ -99,8 +99,12 @@ class TimetablePageState extends State<TimetablePage>
 
   // Update timetable on user change
   Future<void> _userListener() async {
-    await Provider.of<TimetableProvider>(context, listen: false).restoreUser();
-    await Provider.of<KretaClient>(context, listen: false).refreshLogin();
+    if (!mounted) return;
+    final timetableProvider =
+        Provider.of<TimetableProvider>(context, listen: false);
+    final kretaClient = Provider.of<KretaClient>(context, listen: false);
+    await timetableProvider.restoreUser();
+    await kretaClient.refreshLogin();
     if (mounted) _controller.jump(_controller.currentWeek, context: context);
   }
 
@@ -130,19 +134,22 @@ class TimetablePageState extends State<TimetablePage>
 
     // Only update the TabController on week changes
     _controller.addListener(() {
-      if (_controller.days == null) return;
+      if (!mounted || _controller.days == null) return;
       // Refresh custom descriptions when timetable data changes
       getCustom();
+      final oldController = _tabController;
+      final daysLength = _controller.days!.length;
+      final newController = TabController(
+        length: daysLength,
+        vsync: this,
+        initialIndex: min(oldController.index, max(daysLength - 1, 0)),
+      );
       setState(() {
-        _tabController = TabController(
-          length: _controller.days!.length,
-          vsync: this,
-          initialIndex:
-              min(_tabController.index, max(_controller.days!.length - 1, 0)),
-        );
+        _tabController = newController;
 
-        if (initial ||
-            _controller.previousWeekId != _controller.currentWeekId) {
+        if (daysLength > 0 &&
+            (initial ||
+                _controller.previousWeekId != _controller.currentWeekId)) {
           _tabController
               .animateTo(_getDayIndex(widget.initialDay ?? DateTime.now()));
         }
@@ -151,6 +158,7 @@ class TimetablePageState extends State<TimetablePage>
         // Empty is updated once every week change
         empty = Empty(subtitle: "empty".i18n);
       });
+      oldController.dispose();
     });
 
     if (mounted) {
@@ -340,8 +348,10 @@ class TimetablePageState extends State<TimetablePage>
                                             _controller.previousWeekId,
                                       );
                                     }
-                                    _tabController
-                                        .animateTo(_getDayIndex(DateTime.now()));
+                                    if (_tabController.length > 0) {
+                                      _tabController.animateTo(
+                                          _getDayIndex(DateTime.now()));
+                                    }
                                   });
                                 },
                                 child: AnimatedSwitcher(

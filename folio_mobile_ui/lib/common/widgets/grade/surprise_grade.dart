@@ -58,10 +58,12 @@ class _SurpriseGradeState extends State<SurpriseGrade>
         AnimationController(vsync: this, duration: const Duration(seconds: 2));
     _revealAnimScale.animateTo(0.7, duration: Duration.zero);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _revealAnimFade.animateTo(1.0, curve: Curves.easeInOut);
       Future.delayed(const Duration(milliseconds: 200), () {
+        if (!mounted) return;
         _revealAnimScale.animateTo(1.0, curve: Curves.easeInOut).then((_) {
-          setState(() => subtitle = true);
+          if (mounted) setState(() => subtitle = true);
         });
       });
 
@@ -86,7 +88,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
         .getGradeRarities(
             userId: Provider.of<UserProvider>(context, listen: false).id!);
 
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   bool hold = false;
@@ -95,15 +97,18 @@ class _SurpriseGradeState extends State<SurpriseGrade>
 
   void reveal() async {
     if (!subtitle) {
+      if (!mounted) return;
       _revealAnimParticle.animateBack(0.0,
           curve: Curves.fastLinearToSlowEaseIn,
           duration: const Duration(milliseconds: 300));
       await Future.delayed(const Duration(milliseconds: 50));
+      if (!mounted) return;
       _revealAnimGrade.animateBack(0.0, curve: Curves.fastLinearToSlowEaseIn);
       await Future.delayed(const Duration(milliseconds: 50));
+      if (!mounted) return;
       _revealAnimFade.animateBack(0.0, curve: Curves.easeInOut);
       _revealAnimScale.animateBack(0.0, curve: Curves.easeInOut);
-      if (mounted) Navigator.of(context).pop();
+      Navigator.of(context).pop();
       return;
     }
     subtitle = false;
@@ -338,7 +343,17 @@ Widget build(BuildContext context) {
                   rr ??= '';
 
                   if (rr.replaceAll(' ', '') == '') {
-                    rr = defaultRarities[widget.grade.value.value - 1].i18n;
+                    final idx = widget.grade.value.value - 1;
+                    if (idx >= 0 && idx < defaultRarities.length) {
+                      rr = defaultRarities[idx].i18n;
+                    } else if (widget.grade.value.percentage) {
+                      final pctIdx =
+                          ((widget.grade.value.value / 20).ceil() - 1)
+                              .clamp(0, defaultRarities.length - 1);
+                      rr = defaultRarities[pctIdx].i18n;
+                    } else {
+                      rr = defaultRarities.first.i18n;
+                    }
                   }
 
                   return ScaleTransition(

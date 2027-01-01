@@ -31,7 +31,7 @@ class WearMorningSyncWorker(
 
             // WearSyncManager needs no Flutter channel for cached sends
             val manager = WearSyncManager(ctx, NoOpMethodChannel)
-            manager.sendCachedData()
+            manager.sendCachedDataBlocking()
             Result.success()
         } catch (e: Exception) {
             android.util.Log.e("WearMorningSyncWorker", "Work failed: $e")

@@ -17,7 +17,7 @@ class ShareThemeDialog extends StatefulWidget {
   static void show(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
         title: Text("attention".i18n),
@@ -26,8 +26,9 @@ class ShareThemeDialog extends StatefulWidget {
           ActionButton(
             label: "understand".i18n,
             onTap: () async {
-              Navigator.of(context).pop();
+              Navigator.of(dialogContext).pop();
 
+              if (!context.mounted) return;
               showDialog(
                   context: context,
                   builder: (context) => const ShareThemeDialog());
@@ -53,6 +54,12 @@ class ShareThemeDialogState extends State<ShareThemeDialog> {
   void initState() {
     super.initState();
     shareProvider = Provider.of<ShareProvider>(context, listen: false);
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
   }
 
   @override

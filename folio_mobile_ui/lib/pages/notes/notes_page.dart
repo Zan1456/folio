@@ -104,12 +104,15 @@ class NotesPageState extends State<NotesPage> with TickerProviderStateMixin {
   void dispose() {
     _selfNoteListenerRef?.removeListener(generateTiles);
     _hwListenerRef?.removeListener(generateTiles);
+    _taskName.dispose();
+    _taskContent.dispose();
     super.dispose();
   }
 
 Future<void> deleteTodoItem(TodoItem item) async {
   todoItems.removeWhere((element) => element.id == item.id);
   await databaseProvider.userStore.storeSelfTodoItems(todoItems, userId: user.id!);
+  if (!mounted) return;
 
   Provider.of<SelfNoteProvider>(context, listen: false).restore();
   Provider.of<SelfNoteProvider>(context, listen: false).restoreTodo();
@@ -122,13 +125,16 @@ Future<void> deleteTodoItem(TodoItem item) async {
     if (_generatingTiles) return;
     _generatingTiles = true;
 
-    user = Provider.of<UserProvider>(context, listen: false);
-    databaseProvider = Provider.of<DatabaseProvider>(context, listen: false);
-    updateProvider = Provider.of<UpdateProvider>(context, listen: false);
-    selfNoteProvider = Provider.of<SelfNoteProvider>(context, listen: false);
+    try {
+      user = Provider.of<UserProvider>(context, listen: false);
+      databaseProvider = Provider.of<DatabaseProvider>(context, listen: false);
+      updateProvider = Provider.of<UpdateProvider>(context, listen: false);
+      selfNoteProvider = Provider.of<SelfNoteProvider>(context, listen: false);
 
-    doneItems = await databaseProvider.userQuery.toDoItems(userId: user.id!);
-    todoItems = await databaseProvider.userQuery.getTodoItems(userId: user.id!);
+      doneItems = await databaseProvider.userQuery.toDoItems(userId: user.id!);
+      todoItems =
+          await databaseProvider.userQuery.getTodoItems(userId: user.id!);
+      if (!mounted) return;
 
     List<Widget> tiles = [];
 
@@ -281,8 +287,10 @@ if (selfNoteProvider.todos.isNotEmpty) {
 
     noteTiles = List.castFrom(tiles);
 
-    _generatingTiles = false;
     if (mounted) setState(() {});
+    } finally {
+      _generatingTiles = false;
+    }
   }
 
   @override

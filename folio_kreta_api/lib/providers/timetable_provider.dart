@@ -65,21 +65,24 @@ class TimetableProvider with ChangeNotifier {
 
   // for renamed subjects
   Future<void> convertBySettings() async {
+    final userId = _user.id;
+    if (userId == null) return;
+
     Map<String, String> renamedSubjects =
         (await _database.query.getSettings(_database)).renamedSubjectsEnabled
-            ? await _database.userQuery.renamedSubjects(userId: _user.id!)
+            ? await _database.userQuery.renamedSubjects(userId: userId)
             : {};
     Map<String, String> renamedTeachers =
         (await _database.query.getSettings(_database)).renamedTeachersEnabled
-            ? await _database.userQuery.renamedTeachers(userId: _user.id!)
+            ? await _database.userQuery.renamedTeachers(userId: userId)
             : {};
 
     // v5
     Map<String, String> customRoundings =
-        await _database.userQuery.getRoundings(userId: _user.user!.id);
+        await _database.userQuery.getRoundings(userId: userId);
 
     timeOverrides =
-        await _database.userQuery.getLessonTimeOverrides(userId: _user.id!);
+        await _database.userQuery.getLessonTimeOverrides(userId: userId);
 
     for (Lesson lesson in lessons.values.expand((e) => e)) {
       lesson.subject.renamedTo = renamedSubjects.isNotEmpty
@@ -90,9 +93,9 @@ class TimetableProvider with ChangeNotifier {
           : null;
 
       // v5
-      lesson.subject.customRounding = customRoundings.isNotEmpty
-          ? double.parse(customRoundings[lesson.subject.id] ?? '5.0')
-          : null;
+      final rounding = customRoundings[lesson.subject.id];
+      lesson.subject.customRounding =
+          rounding != null ? double.tryParse(rounding) : null;
     }
 
     _applyTimeOverrides();
@@ -212,6 +215,9 @@ class TimetableProvider with ChangeNotifier {
       return;
       // throw "Cannot fetch Lessons for User ${user.id}";
     } else {
+      // fiókváltás esetén ne írjuk felül az új felhasználó órarendjét
+      if (_user.user?.id != user.id) return;
+
       List<Lesson> lessonsList =
           lessonsJson.map((e) => Lesson.fromJson(e)).toList();
 

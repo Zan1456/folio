@@ -106,11 +106,14 @@ class PaintListScreenState extends State<PaintListScreen>
         vsync: this, duration: const Duration(milliseconds: 200));
 
     _scrollController.addListener(_scrollListener);
-    _loadMoreThemes();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadMoreThemes();
+    });
   }
 
   @override
   void dispose() {
+    _paintId.dispose();
     _scrollController.dispose();
     _hideContainersController.dispose();
     super.dispose();
@@ -137,6 +140,7 @@ class PaintListScreenState extends State<PaintListScreen>
         limit: pageSize,
       );
 
+      if (!mounted) return;
       setState(() {
         publicThemes.addAll(newThemes);
         currentOffset += newThemes.length;
@@ -144,6 +148,7 @@ class PaintListScreenState extends State<PaintListScreen>
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         isLoading = false;
       });

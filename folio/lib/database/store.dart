@@ -63,8 +63,14 @@ class UserDatabaseStore {
   Future<void> storeLessons(Map<Week, List<Lesson>?> lessons,
       {required String userId}) async {
     final map = lessons.map<String, List<Map<String, Object?>>>(
-      (k, v) => MapEntry(k.id.toString(),
-          v!.where((e) => e.json != null).map((e) => e.json!).toList().cast()),
+      (k, v) => MapEntry(
+        k.id.toString(),
+        (v ?? [])
+            .where((e) => e.json != null)
+            .map((e) => e.json!)
+            .toList()
+            .cast(),
+      ),
     );
     String lessonsJson = jsonEncode(map);
     await db.update("user_data", {"timetable": lessonsJson},

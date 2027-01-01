@@ -43,7 +43,7 @@ class Note {
       groupId: json["OsztalyCsoport"] != null
           ? json["OsztalyCsoport"]["Uid"] ?? ""
           : "",
-      content: json["Tartalom"].replaceAll("\r", "") ?? "",
+      content: (json["Tartalom"] as String? ?? "").replaceAll("\r", ""),
       type: json["Tipus"] != null ? Category.fromJson(json["Tipus"]) : null,
       json: json,
     );

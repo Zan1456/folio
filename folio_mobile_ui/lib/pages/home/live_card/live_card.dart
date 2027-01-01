@@ -719,7 +719,9 @@ class _LiveCardProgressState extends State<_LiveCardProgress> {
       children: [
         Expanded(
           child: ProgressBar(
-            value: (progressCurrent / progressMax).clamp(0.0, 1.0),
+            value: progressMax > 0
+                ? (progressCurrent / progressMax).clamp(0.0, 1.0)
+                : 0.0,
             height: 5.0,
           ),
         ),

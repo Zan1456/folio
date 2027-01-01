@@ -5,14 +5,18 @@ import 'package:folio_mobile_ui/common/widgets/grade/grade_viewable.dart'
 import 'package:folio_mobile_ui/common/widgets/grade/new_grades.dart'
     as mobile;
 
+bool _isNewSurpriseGrade(Grade grade, DateTime? lastSeenDate) =>
+    lastSeenDate != null &&
+    grade.date.isAfter(lastSeenDate) &&
+    grade.value.value != 0 &&
+    grade.value.weight != 0;
+
 List<DateWidget> getWidgets(
     List<Grade> providerGrades, DateTime? lastSeenDate) {
   List<DateWidget> items = [];
   for (var grade in providerGrades) {
-    final surprise =
-        (!(lastSeenDate != null && grade.date.isAfter(lastSeenDate)) ||
-            grade.value.value == 0);
-    if (grade.type == GradeType.midYear && surprise) {
+    if (grade.type == GradeType.midYear &&
+        !_isNewSurpriseGrade(grade, lastSeenDate)) {
       items.add(DateWidget(
         key: grade.id,
         date: grade.date,
@@ -28,11 +32,8 @@ List<DateWidget> getNewWidgets(
   List<DateWidget> items = [];
   List<Grade> newGrades = [];
   for (var grade in providerGrades) {
-    final surprise =
-        !(lastSeenDate != null && !grade.date.isAfter(lastSeenDate)) &&
-            grade.value.value != 0 &&
-            grade.value.weight != 0;
-    if (grade.type == GradeType.midYear && surprise) {
+    if (grade.type == GradeType.midYear &&
+        _isNewSurpriseGrade(grade, lastSeenDate)) {
       newGrades.add(grade);
     }
   }

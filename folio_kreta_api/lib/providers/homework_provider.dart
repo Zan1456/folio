@@ -124,7 +124,7 @@ class HomeworkProvider with ChangeNotifier {
 
     String iss = user.instituteCode;
 
-    List? homeworkJson = [];
+    List? homeworkJson;
 
     try {
       Iterable hwjson = await Provider.of<KretaClient>(_context, listen: false)

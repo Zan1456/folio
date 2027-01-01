@@ -70,9 +70,9 @@ class AbsenceProvider with ChangeNotifier {
           : null;
 
       // v5
-      absence.subject.customRounding = customRoundings.isNotEmpty
-          ? double.parse(customRoundings[absence.subject.id] ?? '5.0')
-          : null;
+      final rounding = customRoundings[absence.subject.id];
+      absence.subject.customRounding =
+          rounding != null ? double.tryParse(rounding) : null;
     }
 
     notifyListeners();

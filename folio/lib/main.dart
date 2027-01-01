@@ -130,14 +130,13 @@ String lastException = '';
 
 Widget errorBuilder(FlutterErrorDetails details) {
   return Builder(builder: (context) {
-    if (Navigator.of(context).canPop()) Navigator.pop(context);
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!errorShown && details.exceptionAsString() != lastException) {
+        final nav = Navigator.maybeOf(context, rootNavigator: true);
+        if (nav == null) return;
         errorShown = true;
         lastException = details.exceptionAsString();
-        Navigator.of(context, rootNavigator: true)
-            .push(MaterialPageRoute(builder: (context) {
+        nav.push(MaterialPageRoute(builder: (context) {
           if (kReleaseMode) {
             return ErrorReportScreen(details);
           } else {
@@ -178,9 +177,12 @@ Future<void> initAdditionalBackgroundFetch() async {
     if (kDebugMode) {
       print("[BackgroundFetch] Event received $taskId");
     }
-    LiveActivityHelper liveActivityHelper = LiveActivityHelper();
-    liveActivityHelper.backgroundJob();
-    BackgroundFetch.finish(taskId);
+    try {
+      LiveActivityHelper liveActivityHelper = LiveActivityHelper();
+      await liveActivityHelper.backgroundJob();
+    } finally {
+      BackgroundFetch.finish(taskId);
+    }
   }, (String taskId) async {
     if (kDebugMode) {
       print("[BackgroundFetch] TASK TIMEOUT taskId: $taskId");
@@ -200,7 +202,7 @@ Future<void> initAdditionalBackgroundFetch() async {
 }
 
 @pragma('vm:entry-point')
-void backgroundHeadlessTask(HeadlessTask task) {
+Future<void> backgroundHeadlessTask(HeadlessTask task) async {
   String taskId = task.taskId;
   bool isTimeout = task.timeout;
   if (isTimeout) {
@@ -213,9 +215,11 @@ void backgroundHeadlessTask(HeadlessTask task) {
   if (kDebugMode) {
     print('[BackgroundFetch] Headless event received.');
   }
-  if (taskId == "com.transistorsoft.folioliveactivity") {
-    if (!Platform.isIOS) return;
-    LiveActivityHelper().backgroundJob();
+  try {
+    if (taskId == "com.transistorsoft.folioliveactivity" && Platform.isIOS) {
+      await LiveActivityHelper().backgroundJob();
+    }
+  } finally {
+    BackgroundFetch.finish(task.taskId);
   }
-  BackgroundFetch.finish(task.taskId);
 }

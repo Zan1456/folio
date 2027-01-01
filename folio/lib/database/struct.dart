@@ -7,7 +7,7 @@ class DatabaseStruct {
   String _toDBfield(String name, dynamic type) {
     String typeName = "";
 
-    switch (type.runtimeType) {
+    switch (type) {
       case const (int):
         typeName = "integer";
         break;

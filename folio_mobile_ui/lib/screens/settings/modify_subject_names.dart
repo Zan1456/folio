@@ -106,6 +106,12 @@ class _ModifySubjectNamesState extends State<ModifySubjectNames> {
     dbProvider = Provider.of<DatabaseProvider>(context, listen: false);
   }
 
+  @override
+  void dispose() {
+    _subjectName.dispose();
+    super.dispose();
+  }
+
   Future<Map<String, String>> fetchRenamedSubjects() async {
     return await dbProvider.userQuery.renamedSubjects(userId: user.id!);
   }

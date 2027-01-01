@@ -6,17 +6,20 @@ class AverageHelper {
 
     List<String> ignoreInFinal = ["5,SzorgalomErtek", "4,MagatartasErtek"];
 
-    if (finalAvg) {
-      grades.removeWhere((e) =>
-          (e.value.value == 0) || (ignoreInFinal.contains(e.gradeType?.id)));
-    }
+    final List<Grade> evalGrades = finalAvg
+        ? grades
+            .where((e) =>
+                (e.value.value != 0) &&
+                (!ignoreInFinal.contains(e.gradeType?.id)))
+            .toList()
+        : grades;
 
-    for (var e in grades) {
+    for (var e in evalGrades) {
       average += e.value.value * ((finalAvg ? 100 : e.value.weight) / 100);
     }
 
     average = average /
-        grades
+        evalGrades
             .map((e) => (finalAvg ? 100 : e.value.weight) / 100)
             .fold(0.0, (a, b) => a + b);
 

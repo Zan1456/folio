@@ -15,7 +15,7 @@ class GroupAverage {
   factory GroupAverage.fromJson(Map json) {
     return GroupAverage(
       uid: json["Uid"] ?? "",
-      average: json["OsztalyCsoportAtlag"] ?? 0,
+      average: (json["OsztalyCsoportAtlag"] as num?)?.toDouble() ?? 0.0,
       subject: GradeSubject.fromJson(json["Tantargy"] ?? {}),
       json: json,
     );

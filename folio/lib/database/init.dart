@@ -35,7 +35,7 @@ const settingsDB = DatabaseStruct("settings", {
   "last_account_id": String, "renamed_subjects_enabled": int,
   "renamed_subjects_italics": int, "renamed_teachers_enabled": int,
   "renamed_teachers_italics": int,
-  "live_activity_color": String,
+  "live_activity_color": int,
   "welcome_message": String, "app_icon": String,
   // paints
   "current_theme_id": String, "current_theme_display_name": String,
@@ -134,7 +134,7 @@ const userDataDB = DatabaseStruct("user_data", {
   "notification_fcm_token": String,
 });
 
-Future<void> createTable(Database db, DatabaseStruct struct) =>
+Future<void> createTable(DatabaseExecutor db, DatabaseStruct struct) =>
     db.execute("CREATE TABLE IF NOT EXISTS ${struct.table} ($struct)");
 
 Future<Database> initDB(DatabaseProvider database) async {
@@ -280,22 +280,27 @@ Future<void> migrateDB(
   var originalRows = await db.query(struct.table);
 
   if (originalRows.isEmpty) {
-    await db.execute("drop table ${struct.table}");
-    await createTable(db, struct);
+    await db.transaction((txn) async {
+      await txn.execute("drop table ${struct.table}");
+      await createTable(txn, struct);
+    });
     return;
   }
 
-  List<Map<String, dynamic>> migrated = [];
+  List<Map<String, Object?>> migrated = [];
+  bool anyMigrationRequired = false;
 
   // go through each row and add missing keys or delete non existing keys
-  await Future.forEach<Map<String, Object?>>(originalRows, (original) async {
+  for (final original in originalRows) {
     bool migrationRequired = struct.struct.keys.any(
             (key) => !original.containsKey(key) || original[key] == null) ||
         original.keys.any((key) => !struct.struct.containsKey(key));
 
+    var copy = Map<String, Object?>.from(original);
+
     if (migrationRequired) {
+      anyMigrationRequired = true;
       print("INFO: Migrating ${struct.table}");
-      var copy = Map<String, Object?>.from(original);
 
       // Fill missing columns
       for (var key in struct.struct.keys) {
@@ -311,20 +316,19 @@ Future<void> migrateDB(
           copy.remove(key);
         }
       }
-
-      migrated.add(copy);
     }
-  });
 
-  // replace the old table with the migrated one
-  if (migrated.isNotEmpty) {
-    // Delete table
-    await db.execute("drop table ${struct.table}");
+    migrated.add(copy);
+  }
 
-    // Recreate table
-    await createTable(db, struct);
-    await Future.forEach(migrated, (Map<String, Object?> copy) async {
-      await db.insert(struct.table, copy);
+  // régi tábla atomi cseréje a migrált adatokkal
+  if (anyMigrationRequired) {
+    await db.transaction((txn) async {
+      await txn.execute("drop table ${struct.table}");
+      await createTable(txn, struct);
+      for (final copy in migrated) {
+        await txn.insert(struct.table, copy);
+      }
     });
 
     print("INFO: Database migrated");

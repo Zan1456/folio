@@ -55,7 +55,7 @@ extension UpdateHelper on Release {
   }
 
   Future<void> install({UpdateCallback? updateCallback}) async {
-    updateCallback!(-1, UpdateState.preparing);
+    updateCallback?.call(-1, UpdateState.preparing);
 
     final asset = await pickDownload();
     if (asset == null) {
@@ -69,7 +69,7 @@ extension UpdateHelper on Release {
     File apk = File("$downloads/folio-v$version${abi.isEmpty ? "" : "-$abi"}.apk");
 
     if (!await apk.exists()) {
-      updateCallback(-1, UpdateState.downloading);
+      updateCallback?.call(-1, UpdateState.downloading);
 
       var bytes = await download(updateCallback: updateCallback, asset: asset);
       if (!await StorageHelper.write(apk.path, bytes)) {
@@ -77,11 +77,10 @@ extension UpdateHelper on Release {
       }
     }
 
-    updateCallback(-1, UpdateState.installing);
+    updateCallback?.call(-1, UpdateState.installing);
 
-    var installPerms =
-        (await Permission.manageExternalStorage.request().isGranted &&
-            await Permission.requestInstallPackages.request().isGranted);
+    var installPerms = (await StorageHelper.requestStoragePermission() &&
+        await Permission.requestInstallPackages.request().isGranted);
     if (installPerms) {
       var result = await OpenFilex.open(apk.path);
 
@@ -92,7 +91,7 @@ extension UpdateHelper on Release {
       }
     }
 
-    updateCallback(-1, UpdateState.none);
+    updateCallback?.call(-1, UpdateState.none);
   }
 
   String _abiTag(String url) {
@@ -111,29 +110,42 @@ extension UpdateHelper on Release {
       throw "no downloadable asset in release";
     }
     var response = await FilcAPI.downloadRelease(target);
+    if (response == null) {
+      throw "failed to download release";
+    }
 
     List<List<int>> chunks = [];
     int downloaded = 0;
 
     var completer = Completer<Uint8List>();
+    final total = response.contentLength ?? 0;
 
-    response?.stream.listen((List<int> chunk) {
-      updateCallback!(
-          downloaded / (response.contentLength ?? 0), UpdateState.downloading);
+    response.stream.listen(
+      (List<int> chunk) {
+        chunks.add(chunk);
+        downloaded += chunk.length;
+        updateCallback?.call(
+            total > 0 ? downloaded / total : -1.0, UpdateState.downloading);
+      },
+      onDone: () {
+        if (completer.isCompleted) return;
+        // fájl összeállítása a ténylegesen letöltött bájtok alapján
+        final Uint8List bytes = Uint8List(downloaded);
+        int offset = 0;
+        for (List<int> chunk in chunks) {
+          bytes.setRange(offset, offset + chunk.length, chunk);
+          offset += chunk.length;
+        }
 
-      chunks.add(chunk);
-      downloaded += chunk.length;
-    }, onDone: () {
-      // Save the file
-      final Uint8List bytes = Uint8List(response.contentLength ?? 0);
-      int offset = 0;
-      for (List<int> chunk in chunks) {
-        bytes.setRange(offset, offset + chunk.length, chunk);
-        offset += chunk.length;
-      }
-
-      completer.complete(bytes);
-    });
+        completer.complete(bytes);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
+        }
+      },
+      cancelOnError: true,
+    );
 
     return completer.future;
   }

@@ -13,6 +13,7 @@ class ShareHelper {
   static Future<void> shareAttachment(Attachment attachment,
       {required BuildContext context}) async {
     String path = await attachment.download(context);
+    if (path.isEmpty) return;
     await shareFile(path);
   }
 }

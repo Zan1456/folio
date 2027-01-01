@@ -429,21 +429,28 @@ class _KretaBgLoginWidgetState extends State<KretaBgLoginWidget> {
           onPageFinished: (url) async {
             if (!mounted || _loginCompleted) return;
 
-            // After 2FA code was submitted: click "Tovább az alkalmazásba"
+            // 2FA kód beküldése után: előbb ellenőrizzük a "Tovább az alkalmazásba"
+            // gombot, és csak akkor kérjük újra a 2FA kódot, ha a gomb nem jelent meg
             if (_clickContinueOnNextLoad) {
               _clickContinueOnNextLoad = false;
               await Future.delayed(const Duration(milliseconds: 500));
               if (!mounted || _loginCompleted) return;
               try {
                 await _saveCookies();
-                await controller.runJavaScript(
-                  "var b=document.querySelector('a.btn-kreta');if(b)b.click();",
+                final hasContinueBtn =
+                    await controller.runJavaScriptReturningResult(
+                  "document.querySelector('a.btn-kreta') !== null",
                 );
+                if (hasContinueBtn.toString() == 'true') {
+                  await controller.runJavaScript(
+                    "document.querySelector('a.btn-kreta').click();",
+                  );
+                  return;
+                }
               } catch (_) {}
-              return;
             }
 
-            // 2FA page detected
+            // 2FA oldal észlelve
             if (url.contains('/account/loginwithtwofactor')) {
               if (_awaitingTwoFactor) return;
               _awaitingTwoFactor = true;

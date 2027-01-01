@@ -63,7 +63,7 @@ Future newLoginAPI({
     if (res.containsKey("error")) {
       if (res["error"] == "invalid_grant") {
         print("ERROR: invalid_grant");
-        return;
+        return LoginState.invalidGrant;
       }
     } else {
       if (res.containsKey("access_token")) {

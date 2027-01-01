@@ -121,6 +121,10 @@ class WearDataProvider with ChangeNotifier {
 
     notifyListeners();
 
+    if (!_isPaired && _connected && _pairingCode.isNotEmpty) {
+      _sendPairingRequest();
+    }
+
     if (!_offlineMode) {
       requestSync();
     }
@@ -160,6 +164,9 @@ class WearDataProvider with ChangeNotifier {
       await _channel.invokeMethod('setPairingCode', _pairingCode);
     } catch (_) {}
     notifyListeners();
+    if (_connected) {
+      _sendPairingRequest();
+    }
   }
 
   WearLesson? get currentLesson {

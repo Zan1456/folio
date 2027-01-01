@@ -105,8 +105,10 @@ class _ImageNoteEditorState extends State<ImageNoteEditor> {
   }
 
   Future<void> _cropImage() async {
-    final scale = cropKey.currentState!.scale;
-    final area = cropKey.currentState!.area;
+    final cropState = cropKey.currentState;
+    if (cropState == null) return;
+    final scale = cropState.scale;
+    final area = cropState.area;
     if (area == null || _file == null) {
       return;
     }
@@ -153,10 +155,11 @@ class _ImageNoteEditorState extends State<ImageNoteEditor> {
 
   @override
   void dispose() {
-    super.dispose();
+    _title.dispose();
     _file?.delete();
     _sample?.delete();
     _lastCropped?.delete();
+    super.dispose();
   }
 
   @override
@@ -234,14 +237,16 @@ class _ImageNoteEditorState extends State<ImageNoteEditor> {
           },
         ),
         TextButton(
+          onPressed: _sample == null
+              ? null
+              : () async {
+                  await _cropImage();
+                  if (mounted) Navigator.of(context).pop(true);
+                },
           child: Text(
             "next".i18n,
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
-          onPressed: () async {
-            await _cropImage();
-            Navigator.of(context).pop(true);
-          },
         ),
       ],
     );

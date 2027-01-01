@@ -92,6 +92,18 @@ class WearDataListenerService : WearableListenerService() {
                     notifications?.let { MainActivity.methodChannel?.invokeMethod("onNotificationsReceived", it) }
                 }
             }
+            "/folio/pair-confirm" -> {
+                val code = payload.toString(Charsets.UTF_8)
+                Log.d(TAG, "pair-confirm received: code=$code")
+                val prefs = getSharedPreferences("folio_wear", Context.MODE_PRIVATE)
+                val storedCode = prefs.getString("pairing_code", null)
+                if (storedCode != null && storedCode == code) {
+                    prefs.edit().putBoolean("is_paired", true).apply()
+                }
+                Handler(Looper.getMainLooper()).post {
+                    MainActivity.methodChannel?.invokeMethod("onPairConfirmed", code)
+                }
+            }
             else -> Log.w(TAG, "unknown message path: $path")
         }
     }

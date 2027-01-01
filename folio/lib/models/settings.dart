@@ -358,7 +358,11 @@ class SettingsProvider extends ChangeNotifier {
       startPage: Pages.values[map["start_page"]],
       rounding: map["rounding"],
       theme: ThemeMode.values[map["theme"]],
-      accentColor: AccentColor.adaptive,
+      accentColor: (map["accent_color"] is int &&
+              map["accent_color"] >= 0 &&
+              map["accent_color"] < AccentColor.values.length)
+          ? AccentColor.values[map["accent_color"]]
+          : AccentColor.adaptive,
       gradeColors: [
         Color(map["grade_color1"]),
         Color(map["grade_color2"]),
@@ -390,7 +394,8 @@ class SettingsProvider extends ChangeNotifier {
       bellDelay: map["bell_delay"],
       gradeOpeningFun: map["grade_opening_fun"] == 1,
       iconPack: Map.fromEntries(
-          IconPack.values.map((e) => MapEntry(e.name, e)))[map["icon_pack"]]!,
+              IconPack.values.map((e) => MapEntry(e.name, e)))[map["icon_pack"]] ??
+          IconPack.values.first,
       customAccentColor: Color(map["custom_accent_color"]),
       customBackgroundColor: Color(map["custom_background_color"]),
       customHighlightColor: Color(map["custom_highlight_color"]),
@@ -405,7 +410,10 @@ class SettingsProvider extends ChangeNotifier {
       renameSubjectsItalics: map["renamed_subjects_italics"] == 1,
       renameTeachersEnabled: map["renamed_teachers_enabled"] == 1,
       renameTeachersItalics: map["renamed_teachers_italics"] == 1,
-      liveActivityColor: Color(map["live_activity_color"]),
+      liveActivityColor: map["live_activity_color"] is int
+          ? Color(map["live_activity_color"])
+          : Color(int.tryParse('${map["live_activity_color"]}') ??
+              const Color(0xFF000000).value),
       welcomeMessage: map["welcome_message"],
       appIcon: map["app_icon"],
       currentThemeId: map['current_theme_id'],
@@ -670,7 +678,8 @@ class SettingsProvider extends ChangeNotifier {
   AccentColor get accentColor => _accentColor;
   List<Color> get gradeColors => _gradeColors;
   bool get newsEnabled => _newsEnabled;
-  List<String> get seenNews => _seenNews.split(',');
+  List<String> get seenNews =>
+      _seenNews.isEmpty ? [] : _seenNews.split(',');
   bool get notificationsEnabled => _notificationsEnabled;
   bool get notificationsGradesEnabled => _notificationsGradesEnabled;
   bool get notificationsAbsencesEnabled => _notificationsAbsencesEnabled;
@@ -1177,7 +1186,8 @@ class SettingsProvider extends ChangeNotifier {
       bellDelay: map["bell_delay"],
       gradeOpeningFun: map["grade_opening_fun"] == 1,
       iconPack: Map.fromEntries(
-          IconPack.values.map((e) => MapEntry(e.name, e)))[map["icon_pack"]]!,
+              IconPack.values.map((e) => MapEntry(e.name, e)))[map["icon_pack"]] ??
+          _iconPack,
       customAccentColor:
           Color(map["custom_accent_color"] ?? _customAccentColor.value),
       customBackgroundColor:
@@ -1189,8 +1199,9 @@ class SettingsProvider extends ChangeNotifier {
       customTextColor:
           Color(map["custom_text_color"] ?? _customTextColor.value),
       shadowEffect: map["shadow_effect"] == 1,
-      premiumScopes:
-          jsonDecode(map["premium_scopes"] ?? _premiumScopes).cast<String>(),
+      premiumScopes: map["premium_scopes"] is String
+          ? (jsonDecode(map["premium_scopes"]) as List).cast<String>()
+          : _premiumScopes,
       premiumAccessToken: map["premium_token"],
       premiumLogin: map["premium_login"],
       lastAccountId: map["last_account_id"],
@@ -1198,8 +1209,12 @@ class SettingsProvider extends ChangeNotifier {
       renamedSubjectsItalics: map["renamed_subjects_italics"] == 1,
       renamedTeachersEnabled: map["renamed_teachers_enabled"] == 1,
       renamedTeachersItalics: map["renamed_teachers_italics"] == 1,
-      liveActivityColor:
-          Color(map["live_activity_color"] ?? _liveActivityColor),
+      liveActivityColor: map["live_activity_color"] is int
+          ? Color(map["live_activity_color"])
+          : (map["live_activity_color"] is String &&
+                  int.tryParse(map["live_activity_color"]) != null)
+              ? Color(int.parse(map["live_activity_color"]))
+              : _liveActivityColor,
       welcomeMessage: map["welcome_message"],
       appIcon: map["app_icon"],
       currentThemeId: map['current_theme_id'],
