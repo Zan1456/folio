@@ -41,6 +41,13 @@ class EditSubjectScreenState extends State<EditSubjectScreen> {
   final _teacherName = TextEditingController();
 
   @override
+  void dispose() {
+    _subjectName.dispose();
+    _teacherName.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     settingsProvider = Provider.of<SettingsProvider>(context);
     databaseProvider = Provider.of<DatabaseProvider>(context);
@@ -77,12 +84,12 @@ class EditSubjectScreenState extends State<EditSubjectScreen> {
               await databaseProvider.userStore
                   .storeRenamedTeachers(teach, userId: user.id!);
 
-              updateProviders();
+              await updateProviders();
 
+              if (!mounted) return;
               // im crying rn
               Navigator.of(context).pop();
               Navigator.of(context).pop();
-              setState(() {});
             },
             icon: const Icon(Icons.delete_rounded),
           ),
@@ -389,12 +396,15 @@ class EditSubjectScreenState extends State<EditSubjectScreen> {
     });
   }
 
-  void updateProviders() async {
-    await Provider.of<GradeProvider>(context, listen: false)
-        .convertBySettings();
-    await Provider.of<TimetableProvider>(context, listen: false)
-        .convertBySettings();
-    await Provider.of<AbsenceProvider>(context, listen: false)
-        .convertBySettings();
+  Future<void> updateProviders() async {
+    final gradeProvider = Provider.of<GradeProvider>(context, listen: false);
+    final timetableProvider =
+        Provider.of<TimetableProvider>(context, listen: false);
+    final absenceProvider =
+        Provider.of<AbsenceProvider>(context, listen: false);
+
+    await gradeProvider.convertBySettings();
+    await timetableProvider.convertBySettings();
+    await absenceProvider.convertBySettings();
   }
 }

@@ -429,22 +429,10 @@ class _KretaBgLoginWidgetState extends State<KretaBgLoginWidget> {
           onPageFinished: (url) async {
             if (!mounted || _loginCompleted) return;
 
-            // After 2FA code was submitted: click "Tovább az alkalmazásba"
-            if (_clickContinueOnNextLoad) {
-              _clickContinueOnNextLoad = false;
-              await Future.delayed(const Duration(milliseconds: 500));
-              if (!mounted || _loginCompleted) return;
-              try {
-                await _saveCookies();
-                await controller.runJavaScript(
-                  "var b=document.querySelector('a.btn-kreta');if(b)b.click();",
-                );
-              } catch (_) {}
-              return;
-            }
-
-            // 2FA page detected
+            // 2FA oldal észlelve (a _clickContinueOnNextLoad előtt kell vizsgálni,
+            // hogy hibás kód után újra bekérje a 30 mp-es időtúllépés helyett)
             if (url.contains('/account/loginwithtwofactor')) {
+              _clickContinueOnNextLoad = false;
               if (_awaitingTwoFactor) return;
               _awaitingTwoFactor = true;
               _loginTimer?.cancel();
@@ -467,6 +455,20 @@ class _KretaBgLoginWidgetState extends State<KretaBgLoginWidget> {
               } else if (mounted && !_loginCompleted) {
                 widget.onError?.call(LoginState.failed);
               }
+              return;
+            }
+
+            // 2FA kód beküldése után: kattintás a "Tovább az alkalmazásba" gombra
+            if (_clickContinueOnNextLoad) {
+              _clickContinueOnNextLoad = false;
+              await Future.delayed(const Duration(milliseconds: 500));
+              if (!mounted || _loginCompleted) return;
+              try {
+                await _saveCookies();
+                await controller.runJavaScript(
+                  "var b=document.querySelector('a.btn-kreta');if(b)b.click();",
+                );
+              } catch (_) {}
               return;
             }
 

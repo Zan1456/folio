@@ -69,7 +69,7 @@ class LessonsBodyState extends State<LessonsBody> {
           );
         }
       }
-      setState(() {});
+      if (mounted) setState(() {});
     });
   }
 
@@ -111,7 +111,7 @@ class LessonsBodyState extends State<LessonsBody> {
   }
 
   void getAndSortDelays() {
-    delays = absenceProvider.absences;
+    delays = List<Absence>.from(absenceProvider.absences);
     delays.sort((a, b) => -a.delay.compareTo(b.delay));
   }
 
@@ -180,47 +180,46 @@ class LessonsBodyState extends State<LessonsBody> {
   }
 
   void generateTiles() {
-    Widget leastAbsent = _statCard(
-      icon: SubjectIcon.resolveVariant(
-          subject: absences.last.subject, context: context),
-      title: absences.last.subject.renamedTo ??
-          absences.last.subject.name.capital(),
-      italic: absences.last.subject.isRenamed &&
-          settingsProvider.renamedSubjectsItalics,
-      subtitle: 'absence'.i18n.fill([absences.last.absences.length]),
-    );
-    if (absences.last.absences.isNotEmpty) {
-      lessons.add(leastAbsent);
+    lessons.clear();
+
+    if (absences.isNotEmpty && absences.last.absences.isNotEmpty) {
+      lessons.add(_statCard(
+        icon: SubjectIcon.resolveVariant(
+            subject: absences.last.subject, context: context),
+        title: absences.last.subject.renamedTo ??
+            absences.last.subject.name.capital(),
+        italic: absences.last.subject.isRenamed &&
+            settingsProvider.renamedSubjectsItalics,
+        subtitle: 'absence'.i18n.fill([absences.last.absences.length]),
+      ));
     } else {
       lessons.add(Empty(subtitle: 'no_lesson'.i18n));
     }
 
-    Widget mostAbsent = _statCard(
-      icon: SubjectIcon.resolveVariant(
-          subject: absences.first.subject, context: context),
-      title: absences.first.subject.renamedTo ??
-          absences.first.subject.name.capital(),
-      italic: absences.first.subject.isRenamed &&
-          settingsProvider.renamedSubjectsItalics,
-      subtitle: 'absence'.i18n.fill([absences.first.absences.length]),
-    );
-    if (absences.first.absences.isNotEmpty) {
-      lessons.add(mostAbsent);
+    if (absences.isNotEmpty && absences.first.absences.isNotEmpty) {
+      lessons.add(_statCard(
+        icon: SubjectIcon.resolveVariant(
+            subject: absences.first.subject, context: context),
+        title: absences.first.subject.renamedTo ??
+            absences.first.subject.name.capital(),
+        italic: absences.first.subject.isRenamed &&
+            settingsProvider.renamedSubjectsItalics,
+        subtitle: 'absence'.i18n.fill([absences.first.absences.length]),
+      ));
     } else {
       lessons.add(Empty(subtitle: 'no_lesson'.i18n));
     }
 
-    Widget mostDelays = _statCard(
-      icon: SubjectIcon.resolveVariant(
-          subject: delays.first.subject, context: context),
-      title:
-          delays.first.subject.renamedTo ?? delays.first.subject.name.capital(),
-      italic: delays.first.subject.isRenamed &&
-          settingsProvider.renamedSubjectsItalics,
-      subtitle: 'delay'.i18n.fill([delays.first.delay]),
-    );
-    if (delays.first.delay != 0) {
-      lessons.add(mostDelays);
+    if (delays.isNotEmpty && delays.first.delay != 0) {
+      lessons.add(_statCard(
+        icon: SubjectIcon.resolveVariant(
+            subject: delays.first.subject, context: context),
+        title:
+            delays.first.subject.renamedTo ?? delays.first.subject.name.capital(),
+        italic: delays.first.subject.isRenamed &&
+            settingsProvider.renamedSubjectsItalics,
+        subtitle: 'delay'.i18n.fill([delays.first.delay]),
+      ));
     } else {
       lessons.add(Empty(subtitle: 'no_lesson'.i18n));
     }

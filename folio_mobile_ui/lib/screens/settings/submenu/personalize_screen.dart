@@ -132,6 +132,13 @@ class PersonalizeSettingsScreenState extends State<PersonalizeSettingsScreen>
         vsync: this, duration: const Duration(milliseconds: 200));
   }
 
+  @override
+  void dispose() {
+    _hideContainersController.dispose();
+    _customFontFamily.dispose();
+    super.dispose();
+  }
+
   void buildSubjectTiles() {
     List<Widget> subjectTiles = [];
 

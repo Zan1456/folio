@@ -80,19 +80,22 @@ class _GradesPageState extends State<GradesPage>
   @override
   Future<bool> didPopRoute() async {
     if (!mounted) return false;
-    // 1. Close calculator sheet if open
+    // 1. A GradesPage feletti modális ablak vagy route bezárása először
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      return false;
+    }
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+      return true;
+    }
+    // 2. Számológép bezárása, ha nyitva van
     if (_sheetController != null) {
       _sheetController!.close();
       return true;
     }
-    // 2. Go back to subjects tab when on subject detail tab
+    // 3. Visszalépés a tantárgyak fülre a részletek fülről
     if (_tabController.index == 1) {
       _tabController.animateTo(0);
-      return true;
-    }
-    // 3. Close modal route if on top of inner navigator
-    if (Navigator.canPop(context)) {
-      Navigator.pop(context);
       return true;
     }
     return false;
@@ -125,8 +128,8 @@ class _GradesPageState extends State<GradesPage>
     );
 
     _sheetController?.closed.then((_) {
+      calcProvider.clear();
       if (mounted) {
-        calcProvider.clear();
         setState(() => _sheetController = null);
       }
     });
