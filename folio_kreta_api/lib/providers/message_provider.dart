@@ -91,21 +91,27 @@ class MessageProvider with ChangeNotifier {
     await store(messages, type);
   }
 
+  Future<void> _storeQueue = Future.value();
+
   // Stores Messages in the database
-  Future<void> store(List<Message> messages, MessageType type) async {
-    // Only store the specified type
-    _messages.removeWhere((m) => m.type == type);
-    _messages.addAll(messages);
+  Future<void> store(List<Message> messages, MessageType type) {
+    final next = _storeQueue.catchError((_) {}).then((_) async {
+      // Only store the specified type
+      _messages.removeWhere((m) => m.type == type);
+      _messages.addAll(messages);
 
-    User? user = Provider.of<UserProvider>(_context, listen: false).user;
-    if (user == null) throw "Cannot store Messages for User null";
+      User? user = Provider.of<UserProvider>(_context, listen: false).user;
+      if (user == null) throw "Cannot store Messages for User null";
 
-    String userId = user.id;
-    await Provider.of<DatabaseProvider>(_context, listen: false)
-        .userStore
-        .storeMessages(_messages, userId: userId);
+      String userId = user.id;
+      await Provider.of<DatabaseProvider>(_context, listen: false)
+          .userStore
+          .storeMessages(List<Message>.from(_messages), userId: userId);
 
-    notifyListeners();
+      notifyListeners();
+    });
+    _storeQueue = next;
+    return next;
   }
 
   // restore recipients
@@ -236,7 +242,11 @@ class MessageProvider with ChangeNotifier {
       headers: headers,
     );
 
-    if (res!['hibakod'] == 'UzenetKuldesEngedelyRule') {
+    if (res == null) {
+      return 'send_error';
+    }
+
+    if (res is Map && res['hibakod'] == 'UzenetKuldesEngedelyRule') {
       return 'send_permission_error';
     }
 

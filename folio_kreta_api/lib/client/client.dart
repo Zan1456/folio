@@ -26,7 +26,7 @@ class KretaClient {
   late final DatabaseProvider _database;
   late final StatusProvider _status;
 
-  // bool _loginRefreshing = false;
+  Future<String?>? _refreshFuture;
 
   KretaClient({
     this.accessToken,
@@ -92,7 +92,7 @@ class KretaClient {
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
-          await refreshLogin();
+          await refreshLogin(force: true);
         } else {
           break;
         }
@@ -126,6 +126,7 @@ class KretaClient {
     Map<String, String>? headers,
     bool autoHeader = true,
     bool json = true,
+    bool retryOn401 = true,
     Object? body,
   }) async {
     Map<String, String> headerMap;
@@ -165,9 +166,9 @@ class KretaClient {
 
         res = await client.post(Uri.parse(url), headers: headerMap, body: body)
             .timeout(const Duration(milliseconds: 20000));
-        if (res.statusCode == 401) {
+        if (res.statusCode == 401 && retryOn401) {
           headerMap.remove("authorization");
-          await refreshLogin();
+          await refreshLogin(force: true);
         } else {
           break;
         }
@@ -225,7 +226,7 @@ class KretaClient {
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
-          await refreshLogin();
+          await refreshLogin(force: true);
         } else {
           break;
         }
@@ -288,7 +289,7 @@ class KretaClient {
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
-          await refreshLogin();
+          await refreshLogin(force: true);
         } else {
           break;
         }
@@ -353,13 +354,13 @@ class KretaClient {
         // request.files.add(value)
 
         request.fields.addAll(body ?? {});
-        request.headers.addAll(headers ?? {});
+        request.headers.addAll(headerMap);
 
         res = await request.send();
 
         if (res.statusCode == 401) {
           headerMap.remove("authorization");
-          await refreshLogin();
+          await refreshLogin(force: true);
         } else {
           break;
         }
@@ -378,10 +379,20 @@ class KretaClient {
     }
   }
 
-  Future<String?> refreshLogin() async {
-    // if (_loginRefreshing) return null;
-    // _loginRefreshing = true;
+  Future<String?> refreshLogin({bool force = false}) {
+    if (_refreshFuture != null) return _refreshFuture!;
 
+    final future = _doRefreshLogin(force: force);
+    _refreshFuture = future;
+    future.whenComplete(() {
+      if (identical(_refreshFuture, future)) {
+        _refreshFuture = null;
+      }
+    });
+    return future;
+  }
+
+  Future<String?> _doRefreshLogin({bool force = false}) async {
     User? loginUser = _user.user;
     if (loginUser == null) return null;
 
@@ -397,6 +408,8 @@ class KretaClient {
       print("DEBUG: refreshLogin: ${loginUser.id} ${loginUser.name}");
     }
 
+    final previousAccessToken = accessToken;
+
     // the background notification check may have refreshed the login since
     // this account was loaded; the old refresh token no longer works then
     final stored = await _database.query.getUser(loginUser.id);
@@ -410,18 +423,25 @@ class KretaClient {
 
     refreshToken ??= loginUser.refreshToken;
 
-    if (!DateTime.now().isAfter(loginUser.accessTokenExpire)) {
+    final tokenUpdatedFromDb =
+        accessToken != null && accessToken != previousAccessToken;
+    if ((!force || tokenUpdatedFromDb) &&
+        !DateTime.now().isAfter(loginUser.accessTokenExpire)) {
       return 'success';
     }
 
     if (refreshToken != null) {
       // print("REFRESHING LOGIN");
-      Map? res = await postAPI(KretaAPI.login,
-          headers: headers,
-          body: User.refreshBody(
-            refreshToken: loginUser.refreshToken,
-            instituteCode: loginUser.instituteCode,
-          ));
+      Map? res = await postAPI(
+        KretaAPI.login,
+        headers: headers,
+        autoHeader: false,
+        retryOn401: false,
+        body: User.refreshBody(
+          refreshToken: loginUser.refreshToken,
+          instituteCode: loginUser.instituteCode,
+        ),
+      );
       if (res != null) {
         if (res.containsKey("error")) {
           // remove user if refresh token expired
@@ -437,33 +457,33 @@ class KretaClient {
           }
         }
 
+        bool userUpdated = false;
         if (res.containsKey("access_token")) {
           accessToken = res["access_token"];
           loginUser.accessToken = res["access_token"];
           loginUser.accessTokenExpire =
               DateTime.now().add(Duration(seconds: (res["expires_in"] - 30)));
-          _database.store.storeUser(loginUser);
-          _user.refresh();
+          userUpdated = true;
         }
         if (res.containsKey("refresh_token")) {
           refreshToken = res["refresh_token"];
           loginUser.refreshToken = res["refresh_token"];
-          _database.store.storeUser(loginUser);
+          userUpdated = true;
+        }
+        if (userUpdated) {
+          await _database.store.storeUser(loginUser);
           _user.refresh();
         }
         if (res.containsKey("id_token")) {
           idToken = res["id_token"];
         }
-        // _loginRefreshing = false;
         print('successful refresh');
 
         return 'success';
       } else {
-        // _loginRefreshing = false;
         return null;
       }
     } else {
-      // _loginRefreshing = false;
       return null;
     }
 
@@ -474,6 +494,9 @@ class KretaClient {
     User? loginUser = _user.user;
     if (loginUser == null) return;
 
+    final token = refreshToken ?? loginUser.refreshToken;
+    if (token.isEmpty) return;
+
     Map<String, String> headers = {
       "content-type": "application/x-www-form-urlencoded",
     };
@@ -481,8 +504,10 @@ class KretaClient {
     await postAPI(
       KretaAPI.logout,
       headers: headers,
+      autoHeader: false,
+      retryOn401: false,
       body: User.logoutBody(
-        refreshToken: refreshToken!,
+        refreshToken: token,
       ),
       json: false,
     );

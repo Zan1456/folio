@@ -141,9 +141,9 @@ Future<void> unseenAll() async {
               : grade.value.valueName;
 
       // v5
-      grade.subject.customRounding = customRoundings.isNotEmpty
-          ? double.parse(customRoundings[grade.subject.id] ?? '5.0')
-          : null;
+      final rounding = customRoundings[grade.subject.id];
+      grade.subject.customRounding =
+          rounding != null ? double.tryParse(rounding) : null;
     }
 
     notifyListeners();

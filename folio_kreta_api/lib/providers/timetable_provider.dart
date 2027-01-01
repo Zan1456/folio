@@ -90,9 +90,9 @@ class TimetableProvider with ChangeNotifier {
           : null;
 
       // v5
-      lesson.subject.customRounding = customRoundings.isNotEmpty
-          ? double.parse(customRoundings[lesson.subject.id] ?? '5.0')
-          : null;
+      final rounding = customRoundings[lesson.subject.id];
+      lesson.subject.customRounding =
+          rounding != null ? double.tryParse(rounding) : null;
     }
 
     _applyTimeOverrides();
