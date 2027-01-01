@@ -127,7 +127,17 @@ class GradeValue {
   int get value {
     String _valueName = valueName.toLowerCase().specialChars();
     if (_value == 0 &&
-        ["peldas", "jo", "valtozo", "rossz", "hanyag"].contains(_valueName)) {
+        [
+          "peldas",
+          "jo",
+          "valtozo",
+          "rossz",
+          "hanyag",
+          "jeles",
+          "kozepes",
+          "elegseges",
+          "elegtelen",
+        ].contains(_valueName)) {
       switch (_valueName) {
         case "peldas":
           return 5;

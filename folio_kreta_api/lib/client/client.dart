@@ -102,6 +102,9 @@ class KretaClient {
       }
 
       if (res == null) throw "Login error";
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw "HTTP ${res.statusCode}";
+      }
       if (res.body == 'invalid_grant' || res.body.replaceAll(' ', '') == '') {
         throw "Auth error";
       }

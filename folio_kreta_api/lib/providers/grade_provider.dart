@@ -16,7 +16,7 @@ class GradeProvider with ChangeNotifier {
   // Private
   late List<Grade> _grades;
   late DateTime _lastSeen;
-  late String _groups;
+  String _groups = "";
   List<GroupAverage> _groupAvg = [];
   List<SubjectAverage> _subjectAvg = [];
   late final SettingsProvider _settings;
@@ -103,16 +103,19 @@ Future<void> unseenAll() async {
 
   // good student mode, renamed subjects
   Future<void> convertBySettings() async {
+    final userId = _user.user?.id;
+    if (userId == null) return;
+
     Map<String, String> renamedSubjects = _settings.renamedSubjectsEnabled
-        ? await _database.userQuery.renamedSubjects(userId: _user.user!.id)
+        ? await _database.userQuery.renamedSubjects(userId: userId)
         : {};
     Map<String, String> renamedTeachers = _settings.renamedTeachersEnabled
-        ? await _database.userQuery.renamedTeachers(userId: _user.user!.id)
+        ? await _database.userQuery.renamedTeachers(userId: userId)
         : {};
 
     // v5
     Map<String, String> customRoundings =
-        await _database.userQuery.getRoundings(userId: _user.user!.id);
+        await _database.userQuery.getRoundings(userId: userId);
 
     for (Grade grade in _grades) {
       grade.subject.renamedTo =

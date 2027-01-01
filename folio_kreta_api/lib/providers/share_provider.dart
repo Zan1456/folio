@@ -116,6 +116,7 @@ Future<List<SharedTheme>> getAllPublicThemes(BuildContext context,
   List<SharedTheme> themes = [];
 
   if (_cachedThemesJson != null) {
+    if (offset < 0 || offset >= _cachedThemesJson!.length) return [];
     // Get the current chunk based on offset and limit
     final int endIndex = (offset + limit <= _cachedThemesJson!.length)
         ? offset + limit
