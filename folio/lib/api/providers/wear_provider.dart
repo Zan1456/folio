@@ -96,12 +96,14 @@ class WearProvider with ChangeNotifier {
     final nHash = _hash(notifJson);
 
     if (tHash != _lastTimetableHash) {
-      _lastTimetableHash = tHash;
-      await _sendTimetable(timetableJson);
+      if (await _sendTimetable(timetableJson)) {
+        _lastTimetableHash = tHash;
+      }
     }
     if (nHash != _lastNotificationsHash) {
-      _lastNotificationsHash = nHash;
-      await _sendNotifications(notifJson);
+      if (await _sendNotifications(notifJson)) {
+        _lastNotificationsHash = nHash;
+      }
     }
   }
 
@@ -110,10 +112,12 @@ class WearProvider with ChangeNotifier {
     if (!_syncEnabled) return;
     final timetableJson = _buildTimetableJson(ctx);
     final notifJson = _buildNotificationsJson(ctx);
-    _lastTimetableHash = _hash(timetableJson);
-    _lastNotificationsHash = _hash(notifJson);
-    await _sendTimetable(timetableJson);
-    await _sendNotifications(notifJson);
+    if (await _sendTimetable(timetableJson)) {
+      _lastTimetableHash = _hash(timetableJson);
+    }
+    if (await _sendNotifications(notifJson)) {
+      _lastNotificationsHash = _hash(notifJson);
+    }
   }
 
   // ── JSON builders ────────────────────────────────────────────────────────
@@ -265,25 +269,29 @@ class WearProvider with ChangeNotifier {
 
   // ── Sending ──────────────────────────────────────────────────────────────
 
-  Future<void> _sendTimetable(String json) async {
+  Future<bool> _sendTimetable(String json) async {
     try {
       await _channel.invokeMethod('sendTimetable', {'json': json});
       _lastTimetableJson = json;
       _lastSync = DateTime.now();
       notifyListeners();
+      return true;
     } catch (e) {
       if (kDebugMode) print('WearProvider: sendTimetable error: $e');
+      return false;
     }
   }
 
-  Future<void> _sendNotifications(String json) async {
+  Future<bool> _sendNotifications(String json) async {
     try {
       await _channel.invokeMethod('sendNotifications', {'json': json});
       _lastNotificationsJson = json;
       _lastSync = DateTime.now();
       notifyListeners();
+      return true;
     } catch (e) {
       if (kDebugMode) print('WearProvider: sendNotifications error: $e');
+      return false;
     }
   }
 

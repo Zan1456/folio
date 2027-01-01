@@ -339,7 +339,7 @@ class LiveCardProvider extends ChangeNotifier {
       currentState = LiveCardState.afternoon;
     } else if (now.hour >= 20) {
       currentState = LiveCardState.night;
-    } else if (now.hour >= 5 && now.hour <= 10) {
+    } else if (now.hour >= 5 && now.hour < 12) {
       if (nextLesson == null ||
           ((now.weekday == 6 || now.weekday == 7) &&
               !(_settings.developerMode && _settings.devLiveFakeLessons))) {

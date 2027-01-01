@@ -675,7 +675,8 @@ class SettingsProvider extends ChangeNotifier {
   AccentColor get accentColor => _accentColor;
   List<Color> get gradeColors => _gradeColors;
   bool get newsEnabled => _newsEnabled;
-  List<String> get seenNews => _seenNews.split(',');
+  List<String> get seenNews =>
+      _seenNews.isEmpty ? [] : _seenNews.split(',');
   bool get notificationsEnabled => _notificationsEnabled;
   bool get notificationsGradesEnabled => _notificationsGradesEnabled;
   bool get notificationsAbsencesEnabled => _notificationsAbsencesEnabled;

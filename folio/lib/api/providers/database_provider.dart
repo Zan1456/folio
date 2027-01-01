@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:folio/database/query.dart';
 import 'package:folio/database/store.dart';
 // ignore: depend_on_referenced_packages
@@ -13,7 +16,12 @@ class DatabaseProvider {
   Future<void> init() async {
     Database db;
 
-    db = await openDatabase("app.db");
+    if (!kIsWeb && (Platform.isLinux || Platform.isWindows)) {
+      sqfliteFfiInit();
+      db = await databaseFactoryFfi.openDatabase("app.db");
+    } else {
+      db = await openDatabase("app.db");
+    }
 
     query = DatabaseQuery(db: db);
     store = DatabaseStore(db: db);

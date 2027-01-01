@@ -34,7 +34,7 @@ extension StringFormatUtils on String {
 
   String limit(int max) {
     if (length <= max) return this;
-    return '${substring(0, min(length, 14))}…';
+    return '${substring(0, min(length, max))}…';
   }
 }
 

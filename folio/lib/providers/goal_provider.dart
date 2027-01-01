@@ -8,8 +8,8 @@ class GoalProvider extends ChangeNotifier {
   final DatabaseProvider _db;
   final UserProvider _user;
 
-  late bool _done = false;
-  late GradeSubject? _doneSubject;
+  bool _done = false;
+  GradeSubject? _doneSubject;
 
   bool get hasDoneGoals => _done;
   GradeSubject? get doneSubject => _doneSubject;
@@ -32,8 +32,10 @@ class GoalProvider extends ChangeNotifier {
 
     goalAvgs.forEach((k, v) {
       if (beforeAvgs[k] == v) {
+        final matching = subjects.where((e) => e.id == k).toList();
+        if (matching.isEmpty) return;
         _done = true;
-        _doneSubject = subjects.where((e) => e.id == k).toList()[0];
+        _doneSubject = matching.first;
 
         notifyListeners();
       }

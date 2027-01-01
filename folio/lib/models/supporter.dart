@@ -11,7 +11,10 @@ class Supporter {
 
   factory Supporter.fromJson(Map json, {String? avatarPattern}) {
     return Supporter(
-      avatar: json["avatar"] ?? avatarPattern != null ? avatarPattern!.replaceFirst("\$", json["name"]) : "",
+      avatar: json["avatar"] ??
+          (avatarPattern != null
+              ? avatarPattern.replaceFirst("\$", json["name"] ?? "")
+              : ""),
       name: json["name"] ?? "Unknown",
       comment: json["comment"] ?? "",
       price: json["price"].toInt() ?? 0,

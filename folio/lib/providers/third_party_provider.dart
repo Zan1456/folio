@@ -22,7 +22,7 @@ import 'package:folio/models/linked_account.dart';
 import 'package:flutter/material.dart';
 
 class ThirdPartyProvider with ChangeNotifier {
-  late List<LinkedAccount> _linkedAccounts;
+  final List<LinkedAccount> _linkedAccounts = [];
   List<LinkedAccount> get linkedAccounts => _linkedAccounts;
   ThirdPartyProvider();
 }
