@@ -55,13 +55,13 @@ class FilcAPI {
 
   // theme sharing api
   static const themeShare = "$baseUrl/theme/";
-  static const themeGet = "$baseUrl/theme/";
-  static const allThemes = "$themeGet/theme/";
-  static const themeByID = "$themeGet/theme/";
+  static const themeGet = "$baseUrl/theme";
+  static const allThemes = "$themeGet/";
+  static const themeByID = "$themeGet/";
 
   // i don't know why it is separated
   static const gradeColorsShare = "$baseUrl/theme/color/";
-  static const gradeColorsGet = "$baseUrl/theme/color/";
+  static const gradeColorsGet = "$baseUrl/theme/color";
   static const allGradeColors = "$gradeColorsGet/";
   static const gradeColorsByID = "$gradeColorsGet/";
 
@@ -80,7 +80,7 @@ class FilcAPI {
             .toList();
         return schools;
       } else {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getSchools: $error $stacktrace");
@@ -151,7 +151,7 @@ class FilcAPI {
         res = await http.get(Uri.parse(config));
         if (res.statusCode == 200) return Config.fromJson(jsonDecode(res.body));
       }
-      throw "HTTP ${res.statusCode}: ${res.body}";
+      throw HttpException("HTTP ${res.statusCode}: ${res.body}");
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getConfig: $error $stacktrace");
     }
@@ -169,7 +169,7 @@ class FilcAPI {
             .map((e) => News.fromJson(e))
             .toList();
       } else {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getNews: $error $stacktrace");
@@ -187,7 +187,7 @@ class FilcAPI {
             .map((e) => Release.fromJson(e))
             .toList();
       } else {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getReleases: $error $stacktrace");
@@ -227,7 +227,7 @@ class FilcAPI {
       );
 
       if (res.statusCode != 200) {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.sendReport: $error $stacktrace");
@@ -263,7 +263,7 @@ class FilcAPI {
 
       http.Response res = await http.post(
         Uri.parse(themeShare),
-        body: theme.json,
+        body: jsonEncode(theme.json),
         // why tf would you urlencode a json, u want to parse it 2 times or what?
         headers: {'Content-Type': 'application/json'},
       );
@@ -291,7 +291,7 @@ class FilcAPI {
       if (res.statusCode == 200) {
         return (jsonDecode(res.body) as Map);
       } else {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getSharedTheme: $error $stacktrace");
@@ -306,7 +306,7 @@ class FilcAPI {
       if (res.statusCode == 200) {
         return (jsonDecode(utf8.decode(res.bodyBytes)) as List);
       } else {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getAllSharedThemes: $error $stacktrace");
@@ -327,7 +327,7 @@ class FilcAPI {
 
       http.Response res = await http.post(
         Uri.parse(gradeColorsShare),
-        body: gradeColors.json,
+        body: jsonEncode(gradeColors.json),
         headers: {'Content-Type': 'application/json'},
       );
 
@@ -356,7 +356,7 @@ class FilcAPI {
       } else if (res.statusCode == 404) {
         return {"public_id": ""};
       } else {
-        throw "HTTP ${res.statusCode}: ${res.body}";
+        throw HttpException("HTTP ${res.statusCode}: ${res.body}");
       }
     } on Exception catch (error, stacktrace) {
       log("ERROR: FilcAPI.getSharedGradeColors: $error $stacktrace");

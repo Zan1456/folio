@@ -51,14 +51,16 @@ extension DateFormatUtils on DateTime {
       }
       return DateFormat("HH:mm").format(this);
     }
-    if (now.year == year &&
-        now.month == month &&
-        now.subtract(const Duration(days: 1)).day == day) {
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (yesterday.year == year &&
+        yesterday.month == month &&
+        yesterday.day == day) {
       return "Yesterday".i18n;
     }
-    if (now.year == year &&
-        now.month == month &&
-        now.add(const Duration(days: 1)).day == day) {
+    final tomorrow = now.add(const Duration(days: 1));
+    if (tomorrow.year == year &&
+        tomorrow.month == month &&
+        tomorrow.day == day) {
       return "Tomorrow".i18n;
     }
 
